@@ -1,4 +1,4 @@
-<form action="{{ route('produk.update', Crypt::encrypt($produk->kode_produk)) }}" id="formeditProduk" method="POST">
+<form action="{{ route('produk.update', Crypt::encrypt($produk->kode_produk)) }}" id="formeditProduk" method="POST" enctype="multipart/form-data">
    @csrf
    @method('PUT')
    <x-input-with-icon icon="ti ti-barcode" label="Kode Produk" name="kode_produk" value="{{ $produk->kode_produk }}"
@@ -35,6 +35,25 @@
    <x-select label="Kategori Diskon" name="kode_kategori_diskon" :data="$kategoridiskon" key="kode_kategori_diskon"
       textShow="nama_kategori" selected="{{ $produk->kode_kategori_diskon }}" upperCase="true" />
    <x-input-with-icon icon="ti ti-file-text" label="Urutan" name="urutan" value="{{ $produk->urutan }}" />
+
+   <div class="row mb-3">
+       <div class="col-12">
+           <label class="form-label fw-semibold"><i class="ti ti-photo me-1"></i>Foto Produk</label>
+           @if (!empty($produk->foto) && Storage::disk('public')->exists('/produk/' . $produk->foto))
+               <div class="mb-2 p-2 bg-light rounded text-center border">
+                   <div class="small text-muted mb-1">Foto Saat Ini:</div>
+                   <img id="current_foto_edit" src="{{ getfotoProduk($produk->foto) }}" alt="Foto Produk" class="rounded border p-1 shadow-sm bg-white" style="max-height: 120px; object-fit: contain;">
+               </div>
+           @endif
+           <input type="file" name="foto" id="foto_edit" class="form-control" accept="image/png,image/jpeg,image/webp,image/jpg" onchange="previewImageEdit(this)">
+           <small class="text-muted d-block mt-1">Pilih gambar baru jika ingin mengganti (JPG, PNG, WEBP, Maksimal 3 MB)</small>
+           <div id="preview_wrapper_edit" class="mt-2 text-center" style="display:none;">
+               <div class="small text-success fw-semibold mb-1">Pratinjau Foto Baru:</div>
+               <img id="preview_foto_edit" src="" alt="Preview Baru" class="rounded border p-1 shadow-sm bg-white" style="max-height: 120px; object-fit: contain;">
+           </div>
+       </div>
+   </div>
+
    <div class="form-group">
       <button class="btn btn-primary w-100" type="submit">
          <ion-icon name="send-outline" class="me-1"></ion-icon>
@@ -42,6 +61,19 @@
       </button>
    </div>
 </form>
+
+<script>
+    function previewImageEdit(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                $('#preview_foto_edit').attr('src', e.target.result);
+                $('#preview_wrapper_edit').show();
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
 
 <script src="{{ asset('/assets/vendor/libs/@form-validation/umd/bundle/popular.min.js') }}"></script>
 <script src="{{ asset('/assets/vendor/libs/@form-validation/umd/plugin-bootstrap5/index.min.js') }}"></script>

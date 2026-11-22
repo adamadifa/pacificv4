@@ -90,6 +90,22 @@ function getfotoKaryawan($file)
     return $url;
 }
 
+function getfotoProduk($file)
+{
+    if (empty($file)) {
+        return asset('assets/img/avatars/No_Image_Available.jpg');
+    }
+    if (strpos($file, 'http') === 0) {
+        return $file;
+    }
+
+    $filePath = storage_path('app/public/produk/' . $file);
+    $version = file_exists($filePath) ? filemtime($filePath) : time();
+
+    $url = url('storage/produk/' . $file) . '?v=' . $version;
+    return $url;
+}
+
 
 function toNumber($value)
 {

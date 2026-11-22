@@ -30,6 +30,30 @@ class WaKomplainPelanggan extends Model
         'tanggal_komplain' => 'date',
     ];
 
+    protected $appends = ['foto_url'];
+
+    /**
+     * Dapatkan URL foto bukti pengaduan jika ada
+     */
+    public function getFotoUrlAttribute()
+    {
+        if (!empty($this->attributes['foto'] ?? null)) {
+            $foto = $this->attributes['foto'];
+            if (str_starts_with($foto, 'http://') || str_starts_with($foto, 'https://')) {
+                return $foto;
+            }
+            return asset('storage/komplain/' . $foto);
+        }
+
+        // Cari URL gambar dari teks komplain
+        $searchIn = ($this->isi_komplain ?? '') . ' ' . ($this->ringkasan_ai ?? '');
+        if (preg_match('/(https?:\/\/[^\s\n\r\t\<\>"]+?\.(?:png|jpg|jpeg|webp|gif))/i', $searchIn, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
     public function pelanggan()
     {
         return $this->belongsTo(Pelanggan::class, 'kode_pelanggan', 'kode_pelanggan');

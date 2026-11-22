@@ -124,6 +124,7 @@
                             <th class="text-white freeze-1">NO.</th>
                             <th class="text-white freeze-2">KODE</th>
                             <th class="text-white freeze-3">NAMA PRODUK</th>
+                            <th class="text-white text-center">FOTO</th>
                             <th class="text-white">SATUAN</th>
                             <th class="text-white text-center">PCS / DUS</th>
                             <th class="text-white text-center">PACK / DUS</th>
@@ -142,6 +143,17 @@
                                 <td class="freeze-1">{{ $loop->iteration }}</td>
                                 <td class="freeze-2"><span class="fw-semibold">{{ $d->kode_produk }}</span></td>
                                 <td class="freeze-3">{{ $d->nama_produk }}</td>
+                                <td class="text-center">
+                                    @if (!empty($d->foto) && Storage::disk('public')->exists('/produk/' . $d->foto))
+                                        <a href="{{ getfotoProduk($d->foto) }}" target="_blank" data-bs-toggle="tooltip" title="Lihat Foto: {{ $d->nama_produk }}">
+                                            <img src="{{ getfotoProduk($d->foto) }}" alt="{{ $d->nama_produk }}" class="rounded shadow-sm border p-1 bg-white" style="width: 38px; height: 38px; object-fit: contain;">
+                                        </a>
+                                    @else
+                                        <span class="badge bg-label-secondary p-1" data-bs-toggle="tooltip" title="Belum ada foto">
+                                            <i class="ti ti-photo-off fs-5 text-muted"></i>
+                                        </span>
+                                    @endif
+                                </td>
                                 <td>{{ $d->satuan }}</td>
                                 <td class="text-center">{{ $d->isi_pcs_dus }}</td>
                                 <td class="text-center">{{ $d->isi_pack_dus }}</td>

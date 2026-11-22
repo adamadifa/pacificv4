@@ -21,11 +21,12 @@ class SendBroadcastTagihanJob implements ShouldQueue
     protected $jatuh_tempo;
     protected $sisa_piutang;
     protected $status_jatuh_tempo;
+    protected $nama_pt;
 
     /**
      * Create a new job instance.
      */
-    public function __construct($no_faktur, $nama_pelanggan, $kode_pelanggan, $no_hp_pelanggan, $tanggal, $jatuh_tempo, $sisa_piutang, $status_jatuh_tempo)
+    public function __construct($no_faktur, $nama_pelanggan, $kode_pelanggan, $no_hp_pelanggan, $tanggal, $jatuh_tempo, $sisa_piutang, $status_jatuh_tempo, $nama_pt = 'MAKMUR PERMATA')
     {
         $this->no_faktur = $no_faktur;
         $this->nama_pelanggan = $nama_pelanggan;
@@ -35,6 +36,7 @@ class SendBroadcastTagihanJob implements ShouldQueue
         $this->jatuh_tempo = $jatuh_tempo;
         $this->sisa_piutang = $sisa_piutang;
         $this->status_jatuh_tempo = $status_jatuh_tempo;
+        $this->nama_pt = $nama_pt;
     }
 
     /**
@@ -45,8 +47,9 @@ class SendBroadcastTagihanJob implements ShouldQueue
         $formattedPiutang = 'Rp ' . number_format($this->sisa_piutang, 0, ',', '.');
         $formattedTanggal = date('d-m-Y', strtotime($this->tanggal));
         $formattedJatuhTempo = date('d-m-Y', strtotime($this->jatuh_tempo));
+        $namaPt = !empty($this->nama_pt) ? strtoupper($this->nama_pt) : 'MAKMUR PERMATA';
 
-        $message = "*INFO TAGIHAN MAKMUR PERMATA*\n\n"
+        $message = "*INFO TAGIHAN {$namaPt}*\n\n"
             . "Kepada Yth.\n"
             . "*{$this->nama_pelanggan}* ({$this->kode_pelanggan})\n\n"
             . "Berikut rincian tagihan Anda yang belum lunas:\n"
@@ -59,7 +62,7 @@ class SendBroadcastTagihanJob implements ShouldQueue
             . "Terima kasih.";
 
         // Redirect ke nomor test 082220804021 untuk testing
-        $phone = '628122266840';
+        $phone = '6289670444321';
 
         $imageUrl = 'https://app.portalmp.com/storage/karyawan/22.10.452.jpg';
 

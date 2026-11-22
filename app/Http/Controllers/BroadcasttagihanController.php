@@ -286,9 +286,11 @@ class BroadcasttagihanController extends Controller
                 'marketing_penjualan.kode_pelanggan',
                 'pelanggan.nama_pelanggan',
                 'pelanggan.no_hp_pelanggan',
+                'cabang.nama_pt',
                 DB::raw('COALESCE(bruto.total_bruto, 0) - COALESCE(retur.total_retur, 0) - COALESCE(marketing_penjualan.potongan, 0) - COALESCE(marketing_penjualan.potongan_istimewa, 0) - COALESCE(marketing_penjualan.penyesuaian, 0) + COALESCE(marketing_penjualan.ppn, 0) - COALESCE(pembayaran.total_pembayaran, 0) as sisa_piutang')
             )
             ->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+            ->leftJoin('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang')
             ->leftJoinSub($subqueryTotalBruto, 'bruto', 'marketing_penjualan.no_faktur', '=', 'bruto.no_faktur')
             ->leftJoinSub($subqueryTotalRetur, 'retur', 'marketing_penjualan.no_faktur', '=', 'retur.no_faktur')
             ->leftJoinSub($subqueryTotalPembayaran, 'pembayaran', 'marketing_penjualan.no_faktur', '=', 'pembayaran.no_faktur')
@@ -311,6 +313,7 @@ class BroadcasttagihanController extends Controller
 
         $today = date('Y-m-d');
         $status_jatuh_tempo = ($invoice->jatuh_tempo < $today) ? 'Lewat Jatuh Tempo' : 'Belum Jatuh Tempo';
+        $nama_pt = !empty($invoice->nama_pt) ? $invoice->nama_pt : 'MAKMUR PERMATA';
 
         SendBroadcastTagihanJob::dispatch(
             $invoice->no_faktur,
@@ -320,7 +323,8 @@ class BroadcasttagihanController extends Controller
             $invoice->tanggal,
             $invoice->jatuh_tempo,
             $invoice->sisa_piutang,
-            $status_jatuh_tempo
+            $status_jatuh_tempo,
+            $nama_pt
         );
 
         return response()->json([

@@ -1,4 +1,4 @@
-<form action="{{ route('produk.store') }}" id="formcreateProduk" method="POST">
+<form action="{{ route('produk.store') }}" id="formcreateProduk" method="POST" enctype="multipart/form-data">
     @csrf
     <x-input-with-icon icon="ti ti-barcode" label="Kode Produk" name="kode_produk" />
     <x-input-with-icon icon="ti ti-file-text" label="Nama Produk" name="nama_produk" />
@@ -28,6 +28,18 @@
 
     <x-input-with-icon icon="ti ti-barcode" label="Kode SKU" name="kode_sku" />
     <x-input-with-icon icon="ti ti-file-text" label="Urutan" name="urutan" />
+
+    <div class="row mb-3">
+        <div class="col-12">
+            <label class="form-label fw-semibold"><i class="ti ti-photo me-1"></i>Foto Produk (Opsional)</label>
+            <input type="file" name="foto" id="foto_create" class="form-control" accept="image/png,image/jpeg,image/webp,image/jpg" onchange="previewImageCreate(this)">
+            <small class="text-muted d-block mt-1">Format: JPG, PNG, WEBP (Maksimal 3 MB)</small>
+            <div id="preview_wrapper_create" class="mt-2 text-center" style="display:none;">
+                <img id="preview_foto_create" src="" alt="Preview" class="rounded border p-1 shadow-sm bg-white" style="max-height: 120px; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+
     <div class="form-group">
         <button class="btn btn-primary w-100" type="submit">
             <ion-icon name="send-outline" class="me-1"></ion-icon>
@@ -35,6 +47,19 @@
         </button>
     </div>
 </form>
+
+<script>
+    function previewImageCreate(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                $('#preview_foto_create').attr('src', e.target.result);
+                $('#preview_wrapper_create').show();
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
 
 <script src="{{ asset('/assets/vendor/libs/@form-validation/umd/bundle/popular.min.js') }}"></script>
 <script src="{{ asset('/assets/vendor/libs/@form-validation/umd/plugin-bootstrap5/index.min.js') }}"></script>

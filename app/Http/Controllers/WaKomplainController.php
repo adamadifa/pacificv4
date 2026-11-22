@@ -35,7 +35,14 @@ class WaKomplainController extends Controller
         $komplains = $query->orderBy('created_at', 'desc')->paginate(15);
         $cabangs = Cabang::orderBy('nama_cabang', 'asc')->get();
 
-        return view('wa_komplain.index', compact('komplains', 'cabangs'));
+        $stats = [
+            'total' => WaKomplainPelanggan::count(),
+            'baru' => WaKomplainPelanggan::where('status', 'baru')->count(),
+            'diproses' => WaKomplainPelanggan::where('status', 'diproses')->count(),
+            'selesai' => WaKomplainPelanggan::where('status', 'selesai')->count(),
+        ];
+
+        return view('wa_komplain.index', compact('komplains', 'cabangs', 'stats'));
     }
 
     public function show($id)

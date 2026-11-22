@@ -10,6 +10,7 @@ use App\Models\Produk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 
 class ProdukController extends Controller
 {
@@ -47,9 +48,16 @@ class ProdukController extends Controller
             'kode_jenis_produk' => 'required',
             'status_aktif_produk' => 'required',
             'kode_sku' => 'required',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:3072'
         ]);
 
         try {
+            $foto = null;
+            if ($request->hasFile('foto')) {
+                $foto = $request->kode_produk . '.' . $request->file('foto')->getClientOriginalExtension();
+                $request->file('foto')->storeAs('/public/produk', $foto);
+            }
+
             Produk::create([
                 'kode_produk' => $request->kode_produk,
                 'nama_produk' => $request->nama_produk,
@@ -62,7 +70,8 @@ class ProdukController extends Controller
                 'status_aktif_produk' => $request->status_aktif_produk,
                 'kode_sku' => $request->kode_sku,
                 'kode_kategori_diskon' => 'D007',
-                'urutan' => $request->urutan
+                'urutan' => $request->urutan,
+                'foto' => $foto
             ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Disimpan'));
         } catch (\Exception $e) {
@@ -93,10 +102,21 @@ class ProdukController extends Controller
             'kode_jenis_produk' => 'required',
             'status_aktif_produk' => 'required',
             'kode_sku' => 'required',
-            'kode_kategori_diskon' => 'required'
+            'kode_kategori_diskon' => 'required',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:3072'
         ]);
 
         try {
+            $produk = Produk::where('kode_produk', $kode_produk)->first();
+            $foto = $produk ? $produk->foto : null;
+            if ($request->hasFile('foto')) {
+                $foto = $kode_produk . '.' . $request->file('foto')->getClientOriginalExtension();
+                if ($produk && !empty($produk->foto)) {
+                    Storage::delete('/public/produk/' . $produk->foto);
+                }
+                $request->file('foto')->storeAs('/public/produk', $foto);
+            }
+
             Produk::where('kode_produk', $kode_produk)->update([
                 'nama_produk' => $request->nama_produk,
                 'satuan' => $request->satuan,
@@ -108,7 +128,8 @@ class ProdukController extends Controller
                 'status_aktif_produk' => $request->status_aktif_produk,
                 'kode_sku' => $request->kode_sku,
                 'kode_kategori_diskon' => $request->kode_kategori_diskon,
-                'urutan' => $request->urutan
+                'urutan' => $request->urutan,
+                'foto' => $foto
             ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Diupdate'));
         } catch (\Exception $e) {
@@ -120,6 +141,10 @@ class ProdukController extends Controller
     {
         $kode_produk = Crypt::decrypt($kode_produk);
         try {
+            $produk = Produk::where('kode_produk', $kode_produk)->first();
+            if ($produk && !empty($produk->foto)) {
+                Storage::delete('/public/produk/' . $produk->foto);
+            }
             Produk::where('kode_produk', $kode_produk)->delete();
             return Redirect::back()->with(messageSuccess('Data Berhasil Dihapus'));
         } catch (\Exception $e) {
