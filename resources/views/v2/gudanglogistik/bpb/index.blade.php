@@ -201,7 +201,7 @@
                             </td>
                             <!-- Status -->
                             <td class="py-1.5 px-3 text-center">
-                                @if ($d->total_serah_terima == $d->total_bpb)
+                                @if ($d->total_bpb > 0 && ($d->total_serah_terima ?? 0) >= $d->total_bpb)
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                         Selesai
                                     </span>
@@ -237,7 +237,7 @@
                                         <i data-lucide="file-text" class="w-3 h-3"></i>
                                     </a>
 
-                                    @if ($d->approve_gudang == '0')
+                                    @if ($d->approve_gudang == '0' || ($d->total_serah_terima ?? 0) < $d->total_bpb)
                                         <form method="POST" class="inline-flex m-0 p-0 deleteform"
                                             action="{{ route('bpb.delete', Crypt::encrypt($d->no_bpb)) }}">
                                             @csrf

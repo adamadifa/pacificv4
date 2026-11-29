@@ -140,12 +140,16 @@
                 </div>
             </div>
 
-            <!-- Tombol Tambah Barang -->
-            <div class="sm:col-span-3">
+            <!-- Tombol Tambah / Update Barang -->
+            <div class="sm:col-span-3 flex items-center gap-1.5">
                 <button type="button" id="tambahproduk"
-                    class="w-full h-[36px] inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] text-white text-xs font-bold transition shadow-xs cursor-pointer">
+                    class="flex-1 h-[36px] inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] text-white text-xs font-bold transition shadow-xs cursor-pointer">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span>Tambah Produk</span>
+                </button>
+                <button type="button" id="batalEditItem" title="Batal Edit"
+                    class="hidden h-[36px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-600 dark:text-slate-300 text-xs font-bold transition cursor-pointer shrink-0">
+                    Batal
                 </button>
             </div>
         </div>
@@ -199,9 +203,14 @@
                                 {{ $d->keterangan ?: '-' }}
                             </td>
                             <td class="py-1.5 px-3 text-center">
-                                <button type="button" class="btnHapusItem w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition shadow-2xs mx-auto cursor-pointer" data-id="{{ $index }}">
-                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                </button>
+                                <div class="flex items-center justify-center gap-1">
+                                    <button type="button" class="btnEditItem w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/40 text-[#284c9a] dark:text-blue-400 hover:bg-blue-100 flex items-center justify-center transition shadow-2xs cursor-pointer" data-id="{{ $index }}" title="Edit Barang">
+                                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" class="btnHapusItem w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition shadow-2xs cursor-pointer" data-id="{{ $index }}" title="Hapus Barang">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -364,6 +373,55 @@
             cektutuplaporan($(this).val(), "gudanglogistik");
         });
 
+        let editingRowId = null;
+
+        function resetDetailInput() {
+            editingRowId = null;
+            form.find("#loaddetail tr").removeClass("bg-blue-50/70 dark:bg-blue-950/30");
+            form.find("#kode_barang").val('').trigger('change');
+            form.find("#jumlah").val('');
+            form.find("#kode_cabang_detail").val('').trigger('change');
+            form.find("#keterangan").val('');
+            form.find("#tambahproduk")
+                .removeClass("bg-emerald-600 hover:bg-emerald-700")
+                .addClass("bg-[#284c9a] hover:bg-[#1e3a78]")
+                .html('<i data-lucide="plus" class="w-4 h-4"></i><span>Tambah Produk</span>');
+            form.find("#batalEditItem").addClass("hidden");
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function buildRowHtml(index, kode_barang, nama_barang, jumlah, kode_cbg, nama_cbg, keterangan) {
+            return `
+                <td class="py-1.5 px-3 font-bold font-mono-num text-[#284c9a]">
+                    <input type="hidden" name="kode_barang[]" value="${kode_barang}"/>
+                    ${kode_barang}
+                </td>
+                <td class="py-1.5 px-3 font-medium text-slate-700 dark:text-slate-200">${nama_barang}</td>
+                <td class="py-1.5 px-3 text-right font-mono-num">
+                    <input type="hidden" name="jml[]" value="${jumlah}"/>
+                    ${jumlah}
+                </td>
+                <td class="py-1.5 px-3 text-slate-700 dark:text-slate-300">
+                    <input type="hidden" name="kode_cbg[]" value="${kode_cbg}"/>
+                    ${nama_cbg}
+                </td>
+                <td class="py-1.5 px-3 text-slate-600 dark:text-slate-400">
+                    <input type="hidden" name="ket[]" value="${keterangan}"/>
+                    ${keterangan || '-'}
+                </td>
+                <td class="py-1.5 px-3 text-center">
+                    <div class="flex items-center justify-center gap-1">
+                        <button type="button" class="btnEditItem w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/40 text-[#284c9a] dark:text-blue-400 hover:bg-blue-100 flex items-center justify-center transition shadow-2xs cursor-pointer" data-id="${index}" title="Edit Barang">
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button" class="btnHapusItem w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition shadow-2xs cursor-pointer" data-id="${index}" title="Hapus Barang">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+        }
+
         function addProduk() {
             const dataBarang = form.find("#kode_barang :selected");
             const kode_barang = dataBarang.val();
@@ -371,7 +429,7 @@
             const nama_barang = textBarang.includes("|") ? textBarang.split("|")[1].trim() : textBarang;
             const jumlah = form.find("#jumlah").val();
             const dataCabang = form.find("#kode_cabang_detail :selected");
-            const kode_cbg = dataCabang.val();
+            const kode_cbg = dataCabang.val() || '';
             const nama_cbg = kode_cbg ? dataCabang.text().replace(kode_cbg + ' - ', '').trim() : '-';
             const keterangan = form.find("#keterangan").val() || '';
 
@@ -397,6 +455,10 @@
 
             let duplicate = false;
             form.find('#loaddetail input[name="kode_barang[]"]').each(function() {
+                const parentId = $(this).closest('tr').attr('id');
+                if (editingRowId && parentId === `index_${editingRowId}`) {
+                    return true;
+                }
                 if ($(this).val() === kode_barang) {
                     duplicate = true;
                     return false;
@@ -413,43 +475,17 @@
                 return false;
             }
 
-            const index = Math.floor(Math.random() * 100000);
-            const row = `
-                <tr id="index_${index}" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
-                    <td class="py-1.5 px-3 font-bold font-mono-num text-[#284c9a]">
-                        <input type="hidden" name="kode_barang[]" value="${kode_barang}"/>
-                        ${kode_barang}
-                    </td>
-                    <td class="py-1.5 px-3 font-medium text-slate-700 dark:text-slate-200">${nama_barang}</td>
-                    <td class="py-1.5 px-3 text-right font-mono-num">
-                        <input type="hidden" name="jml[]" value="${jumlah}"/>
-                        ${jumlah}
-                    </td>
-                    <td class="py-1.5 px-3 text-slate-700 dark:text-slate-300">
-                        <input type="hidden" name="kode_cbg[]" value="${kode_cbg}"/>
-                        ${nama_cbg}
-                    </td>
-                    <td class="py-1.5 px-3 text-slate-600 dark:text-slate-400">
-                        <input type="hidden" name="ket[]" value="${keterangan}"/>
-                        ${keterangan || '-'}
-                    </td>
-                    <td class="py-1.5 px-3 text-center">
-                        <button type="button" class="btnHapusItem w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition shadow-2xs mx-auto cursor-pointer" data-id="${index}">
-                            <i data-lucide="trash-2" class="w-3 h-3"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
+            if (editingRowId !== null) {
+                const $targetRow = form.find(`#index_${editingRowId}`);
+                $targetRow.html(buildRowHtml(editingRowId, kode_barang, nama_barang, jumlah, kode_cbg, nama_cbg, keterangan));
+            } else {
+                const index = Math.floor(Math.random() * 100000);
+                const row = `<tr id="index_${index}" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">${buildRowHtml(index, kode_barang, nama_barang, jumlah, kode_cbg, nama_cbg, keterangan)}</tr>`;
+                form.find("#emptyRow").remove();
+                form.find("#loaddetail").append(row);
+            }
 
-            form.find("#emptyRow").remove();
-            form.find("#loaddetail").append(row);
-
-            form.find("#kode_barang").val('').trigger('change');
-            form.find("#jumlah").val('');
-            form.find("#kode_cabang_detail").val('').trigger('change');
-            form.find("#keterangan").val('');
-
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            resetDetailInput();
         }
 
         form.find("#tambahproduk").on("click", function(e) {
@@ -457,10 +493,51 @@
             addProduk();
         });
 
-        $(document).on("click", ".btnHapusItem", function(e) {
+        form.find("#batalEditItem").on("click", function(e) {
+            e.preventDefault();
+            resetDetailInput();
+        });
+
+        form.on("click", ".btnEditItem", function(e) {
             e.preventDefault();
             const id = $(this).data("id");
-            $(`#index_${id}`).remove();
+            const $row = form.find(`#index_${id}`);
+            if (!$row.length) return;
+
+            const kode_barang = $row.find('input[name="kode_barang[]"]').val();
+            const jumlah = $row.find('input[name="jml[]"]').val();
+            const kode_cbg = $row.find('input[name="kode_cbg[]"]').val();
+            const ket = $row.find('input[name="ket[]"]').val();
+
+            form.find("#loaddetail tr").removeClass("bg-blue-50/70 dark:bg-blue-950/30");
+            $row.addClass("bg-blue-50/70 dark:bg-blue-950/30");
+
+            editingRowId = id;
+            form.find("#kode_barang").val(kode_barang).trigger('change');
+            form.find("#jumlah").val(jumlah);
+            form.find("#kode_cabang_detail").val(kode_cbg || '').trigger('change');
+            form.find("#keterangan").val(ket || '');
+
+            clearFieldError(form.find("#kode_barang"));
+            clearFieldError(form.find("#jumlah"));
+
+            form.find("#tambahproduk")
+                .removeClass("bg-[#284c9a] hover:bg-[#1e3a78]")
+                .addClass("bg-emerald-600 hover:bg-emerald-700")
+                .html('<i data-lucide="check" class="w-4 h-4"></i><span>Update Barang</span>');
+            form.find("#batalEditItem").removeClass("hidden");
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            form.find("#jumlah").focus();
+        });
+
+        form.on("click", ".btnHapusItem", function(e) {
+            e.preventDefault();
+            const id = $(this).data("id");
+            if (editingRowId === id) {
+                resetDetailInput();
+            }
+            form.find(`#index_${id}`).remove();
             if (form.find('#loaddetail tr').length === 0) {
                 form.find("#loaddetail").html(`
                     <tr id="emptyRow">
