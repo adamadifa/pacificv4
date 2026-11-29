@@ -1,6 +1,122 @@
 @extends('layouts.guest')
 
 @section('content')
+    @if (!$errors->any())
+        <!-- PORTAL 5.0 TECHNO HUD SPLASH SCREEN -->
+        <div id="portal5Splash"
+            style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99999; background-color: #050914; background-image: radial-gradient(circle at 50% 45%, rgba(40, 76, 154, 0.28) 0%, rgba(5, 9, 20, 0.96) 70%), linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px); background-size: 100% 100%, 36px 36px, 36px 36px; flex-direction: column; align-items: center; justify-content: center; padding: 24px; color: #f8fafc; overflow: hidden; transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);">
+
+            <!-- Scanline Sweep -->
+            <div class="techno-scanline"></div>
+
+            <!-- HUD Corner Brackets -->
+            <div style="position: absolute; top: 20px; left: 20px; width: 22px; height: 22px; border-top: 2px solid rgba(56, 189, 248, 0.5); border-left: 2px solid rgba(56, 189, 248, 0.5);"></div>
+            <div style="position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-top: 2px solid rgba(56, 189, 248, 0.5); border-right: 2px solid rgba(56, 189, 248, 0.5);"></div>
+            <div style="position: absolute; bottom: 20px; left: 20px; width: 22px; height: 22px; border-bottom: 2px solid rgba(56, 189, 248, 0.5); border-left: 2px solid rgba(56, 189, 248, 0.5);"></div>
+            <div style="position: absolute; bottom: 20px; right: 20px; width: 22px; height: 22px; border-bottom: 2px solid rgba(56, 189, 248, 0.5); border-right: 2px solid rgba(56, 189, 248, 0.5);"></div>
+
+            <!-- Top Telemetry Header -->
+            <div style="position: absolute; top: 24px; left: 52px; right: 52px; display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; letter-spacing: 0.14em; color: rgba(148, 163, 184, 0.75);">
+                <span>PACIFIC // SYS_BOOT</span>
+                <span style="color: #38bdf8;">BUILD_5.0.0</span>
+            </div>
+
+            <!-- Center HUD Core -->
+            <div class="splash-enter" style="position: relative; z-index: 10; max-width: 440px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px;">
+                <!-- Rotating SVG HUD Rings + Logo -->
+                <div style="position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center;">
+                    <svg class="techno-spin-cw" viewBox="0 0 140 140" style="position: absolute; inset: 0; width: 100%; height: 100%;">
+                        <circle cx="70" cy="70" r="64" fill="none" stroke="rgba(56, 189, 248, 0.25)" stroke-width="1.5" stroke-dasharray="28 12 6 12" />
+                        <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(59, 130, 246, 0.5)" stroke-width="1" stroke-dasharray="4 8" />
+                    </svg>
+                    <svg class="techno-spin-ccw" viewBox="0 0 140 140" style="position: absolute; inset: 0; width: 100%; height: 100%;">
+                        <circle cx="70" cy="70" r="48" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="45 95" stroke-linecap="round" />
+                    </svg>
+                    <img src="{{ asset('assets/img/logo/logoportal64.png') }}" alt="Pacific Portal" style="position: relative; z-index: 2; width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45));">
+                </div>
+
+                <!-- IT Mascot -->
+                <div class="techno-float" style="position: relative; display: flex; justify-content: center; margin-top: -6px;">
+                    <img src="{{ asset('assets/img/it-mascot.gif') }}" alt="IT Support"
+                        style="height: 135px; width: auto; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(56, 189, 248, 0.28));">
+                </div>
+
+                <!-- Title -->
+                <div style="text-align: center;">
+                    <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; letter-spacing: 0.22em; color: #38bdf8; margin-bottom: 6px; font-weight: 700;">
+                        SYSTEM UPGRADE COMPLETE
+                    </div>
+                    <h1 style="font-size: 30px; font-weight: 900; letter-spacing: 0.04em; margin: 0; text-transform: uppercase;">
+                        PORTAL <span style="color: #38bdf8;">5.0</span>
+                    </h1>
+                </div>
+
+                <!-- Boot Log Readout -->
+                <div style="width: 100%; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; line-height: 1.75; text-align: left; color: #94a3b8;">
+                    <div id="bootLine1" style="opacity: 0; transition: opacity 0.25s ease;"><span style="color: #34d399;">[OK]</span> UI_ENGINE_V2 .......... <span style="color: #e2e8f0;">MOUNTED</span></div>
+                    <div id="bootLine2" style="opacity: 0; transition: opacity 0.25s ease;"><span style="color: #34d399;">[OK]</span> WORKFLOW_MODULES ...... <span style="color: #e2e8f0;">SYNCED</span></div>
+                    <div id="bootLine3" style="opacity: 0; transition: opacity 0.25s ease;"><span style="color: #38bdf8;">[&gt;&gt;]</span> PORTAL_5.0_RUNTIME .... <span style="color: #38bdf8;">ACTIVE</span></div>
+                </div>
+
+                <!-- Progress Bar + Counter -->
+                <div style="width: 100%; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; letter-spacing: 0.1em; color: #94a3b8;">
+                        <span>INITIALIZING INTERFACE</span>
+                        <span id="splashPercent" style="color: #38bdf8; font-weight: 700;">0%</span>
+                    </div>
+                    <div style="width: 100%; height: 5px; background: rgba(30, 41, 59, 0.9); border-radius: 9999px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.2);">
+                        <div id="splashProgress" style="height: 100%; width: 0%; background: linear-gradient(90deg, #284c9a, #38bdf8); box-shadow: 0 0 12px rgba(56, 189, 248, 0.8); transition: width 9900ms linear;"></div>
+                    </div>
+                </div>
+
+                <!-- Skip Button -->
+                <button type="button" id="skipSplashBtn"
+                    style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; letter-spacing: 0.12em; padding: 7px 16px; border-radius: 8px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; cursor: pointer;">
+                    [ SKIP &gt;&gt; ]
+                </button>
+            </div>
+        </div>
+
+        <style>
+            @keyframes splashFadeUp {
+                from { opacity: 0; transform: translateY(14px) scale(0.97); }
+                to { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes technoSpinCW {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            @keyframes technoSpinCCW {
+                from { transform: rotate(360deg); }
+                to { transform: rotate(0deg); }
+            }
+            @keyframes technoScan {
+                0% { transform: translateY(-10vh); opacity: 0; }
+                15% { opacity: 0.55; }
+                85% { opacity: 0.55; }
+                100% { transform: translateY(110vh); opacity: 0; }
+            }
+            @keyframes technoFloat {
+                0%, 100% { transform: translateY(0px); }
+                50% { transform: translateY(-6px); }
+            }
+            .splash-enter { animation: splashFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+            .techno-spin-cw { animation: technoSpinCW 14s linear infinite; }
+            .techno-spin-ccw { animation: technoSpinCCW 7s linear infinite; }
+            .techno-float { animation: technoFloat 2.8s ease-in-out infinite; }
+            .techno-scanline {
+                position: absolute;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.6), transparent);
+                box-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
+                pointer-events: none;
+                animation: technoScan 3.2s linear infinite;
+            }
+        </style>
+    @endif
+
     <!-- Status Alert -->
     @if (session('status'))
         <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
@@ -122,6 +238,51 @@
 @section('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const splash = document.getElementById('portal5Splash');
+        if (splash) {
+            const splashKey = 'pacific_portal_v5_splash_seen';
+            const alwaysPreviewSplash = true; // Ubah ke false setelah selesai cek tampilan
+            if (alwaysPreviewSplash || !localStorage.getItem(splashKey)) {
+                document.body.appendChild(splash);
+                splash.style.display = 'flex';
+                const progress = document.getElementById('splashProgress');
+                const percentEl = document.getElementById('splashPercent');
+                requestAnimationFrame(() => {
+                    if (progress) progress.style.width = '100%';
+                });
+
+                setTimeout(() => { const el = document.getElementById('bootLine1'); if (el) el.style.opacity = '1'; }, 800);
+                setTimeout(() => { const el = document.getElementById('bootLine2'); if (el) el.style.opacity = '1'; }, 3200);
+                setTimeout(() => { const el = document.getElementById('bootLine3'); if (el) el.style.opacity = '1'; }, 6000);
+
+                const startTime = performance.now();
+                const pctTimer = setInterval(() => {
+                    const pct = Math.min(100, Math.floor(((performance.now() - startTime) / 9850) * 100));
+                    if (percentEl) percentEl.textContent = pct + '%';
+                    if (pct >= 100) clearInterval(pctTimer);
+                }, 50);
+
+                const hideSplash = () => {
+                    clearInterval(pctTimer);
+                    localStorage.setItem(splashKey, '1');
+                    splash.style.opacity = '0';
+                    splash.style.transform = 'scale(1.02)';
+                    setTimeout(() => splash.remove(), 450);
+                };
+
+                const timer = setTimeout(hideSplash, 10000);
+                const skipBtn = document.getElementById('skipSplashBtn');
+                if (skipBtn) {
+                    skipBtn.addEventListener('click', () => {
+                        clearTimeout(timer);
+                        hideSplash();
+                    });
+                }
+            } else {
+                splash.remove();
+            }
+        }
+
         const loginForm = document.getElementById('loginForm');
         const idUserInput = document.getElementById('id_user');
         const passwordInput = document.getElementById('password');

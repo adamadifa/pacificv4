@@ -285,6 +285,163 @@ class PengirimanDriverController extends Controller
         return view('v2.marketing.pengirimandriver.show', compact('pengirimandriver', 'produk', 'rows'));
     }
 
+    public function edit($no_pengiriman)
+    {
+        $no_pengiriman = Crypt::decrypt($no_pengiriman);
+        $pengirimandriver = PengirimanDriver::with(['helpers'])
+            ->where('no_pengiriman', $no_pengiriman)
+            ->firstOrFail();
+
+        $userCabang = auth()->user()->kode_cabang;
+        $isPst = $userCabang === 'PST';
+
+        $cbg = new Cabang();
+        $cabang = $cbg->getCabang();
+
+        $activeCabang = $isPst ? $pengirimandriver->kode_cabang : $userCabang;
+
+        $salesman = Salesman::where('status_aktif_salesman', 1)
+            ->where('kode_cabang', $activeCabang)
+            ->orderBy('nama_salesman')
+            ->get();
+
+        $allDriverHelper = Driverhelper::where('kode_cabang', $activeCabang)
+            ->orderBy('nama_driver_helper')
+            ->get();
+
+        $drivers = $allDriverHelper->where('posisi', 'D');
+        $helpers = $allDriverHelper->where('posisi', 'H');
+        if ($drivers->isEmpty()) $drivers = $allDriverHelper;
+        if ($helpers->isEmpty()) $helpers = $allDriverHelper;
+
+        $selectedHelpers = $pengirimandriver->helpers->pluck('kode_driver_helper')->toArray();
+
+        $produk = Produk::select('kode_produk', 'nama_produk')
+            ->where('status_aktif_produk', 1)
+            ->orderBy('urutan')
+            ->orderBy('kode_produk')
+            ->toBase()
+            ->get();
+
+        $details = DB::table('marketing_pengiriman_driver_detail as d')
+            ->leftJoin('pelanggan as p', 'd.kode_pelanggan', '=', 'p.kode_pelanggan')
+            ->select('d.no_urut', 'd.kode_pelanggan', 'p.nama_pelanggan', 'd.kode_produk', 'd.qty')
+            ->where('d.no_pengiriman', $no_pengiriman)
+            ->orderBy('d.no_urut')
+            ->get();
+
+        $rows = $details->groupBy('no_urut')->map(function ($items) {
+            $first = $items->first();
+            $qtyMap = [];
+            foreach ($items as $item) {
+                $qtyMap[$item->kode_produk] = $item->qty;
+            }
+            return (object) [
+                'no_urut' => $first->no_urut,
+                'kode_pelanggan' => $first->kode_pelanggan,
+                'nama_pelanggan' => $first->nama_pelanggan ?? $first->kode_pelanggan,
+                'qty_map' => $qtyMap,
+            ];
+        })->values();
+
+        return view('v2.marketing.pengirimandriver.edit', compact(
+            'pengirimandriver',
+            'cabang',
+            'salesman',
+            'drivers',
+            'helpers',
+            'selectedHelpers',
+            'produk',
+            'rows',
+            'isPst',
+            'userCabang'
+        ));
+    }
+
+    public function update(Request $request, $no_pengiriman)
+    {
+        $no_pengiriman = Crypt::decrypt($no_pengiriman);
+        $isPst = auth()->user()->kode_cabang === 'PST';
+
+        $rules = [
+            'tanggal' => 'required|date',
+            'kode_salesman' => 'required|exists:salesman,kode_salesman',
+            'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
+            'kode_helper' => 'nullable|array',
+            'rows' => 'required|array|min:1',
+        ];
+        if ($isPst) {
+            $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
+        }
+        $request->validate($rules);
+
+        DB::beginTransaction();
+        try {
+            $pengirimandriver = PengirimanDriver::where('no_pengiriman', $no_pengiriman)->firstOrFail();
+            $kode_cabang = $isPst ? $request->kode_cabang : auth()->user()->kode_cabang;
+
+            $pengirimandriver->update([
+                'tanggal' => $request->tanggal,
+                'kode_cabang' => $kode_cabang,
+                'kode_salesman' => $request->kode_salesman,
+                'kode_driver' => $request->kode_driver,
+                'keterangan' => $request->keterangan,
+            ]);
+
+            PengirimanDriverHelper::where('no_pengiriman', $no_pengiriman)->delete();
+            if (!empty($request->kode_helper) && is_array($request->kode_helper)) {
+                foreach (array_unique($request->kode_helper) as $kodeHelper) {
+                    if (!empty($kodeHelper)) {
+                        PengirimanDriverHelper::create([
+                            'no_pengiriman' => $no_pengiriman,
+                            'kode_driver_helper' => $kodeHelper,
+                            'posisi' => 'H',
+                        ]);
+                    }
+                }
+            }
+
+            DetailPengirimanDriver::where('no_pengiriman', $no_pengiriman)->delete();
+            $noUrut = 1;
+            $hasDetail = false;
+            foreach ($request->rows as $row) {
+                $kodePelanggan = trim($row['kode_pelanggan'] ?? '');
+                if ($kodePelanggan === '') {
+                    continue;
+                }
+
+                if (!empty($row['produk']) && is_array($row['produk'])) {
+                    foreach ($row['produk'] as $kodeProduk => $qtyRaw) {
+                        $clean = str_replace('.', '', trim((string) $qtyRaw));
+                        $qtyVal = str_replace(',', '.', $clean);
+                        if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
+                            DetailPengirimanDriver::create([
+                                'no_pengiriman' => $no_pengiriman,
+                                'no_urut' => $noUrut,
+                                'kode_pelanggan' => $kodePelanggan,
+                                'kode_produk' => $kodeProduk,
+                                'qty' => (float) $qtyVal,
+                            ]);
+                            $hasDetail = true;
+                        }
+                    }
+                }
+                $noUrut++;
+            }
+
+            if (!$hasDetail) {
+                DB::rollBack();
+                return Redirect::back()->withInput()->with(messageError('Minimal 1 pelanggan dan 1 qty produk harus diisi.'));
+            }
+
+            DB::commit();
+            return Redirect::route('pengirimandriver.index')->with(messageSuccess('Data Pengiriman Driver Berhasil Diperbarui'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return Redirect::back()->withInput()->with(messageError($e->getMessage()));
+        }
+    }
+
     public function destroy($no_pengiriman)
     {
         $no_pengiriman = Crypt::decrypt($no_pengiriman);

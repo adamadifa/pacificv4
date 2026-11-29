@@ -141,6 +141,13 @@
                             <td class="py-1.5 px-3 text-center font-mono-num font-bold">{{ $jmlToko }}</td>
                             <td class="py-1.5 px-3">
                                 <div class="flex items-center justify-center gap-1">
+                                    @can('pengirimandriver.edit')
+                                        <a href="{{ route('pengirimandriver.edit', Crypt::encrypt($d->no_pengiriman)) }}"
+                                            class="w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 hover:bg-amber-100 flex items-center justify-center transition"
+                                            title="Edit Pengiriman">
+                                            <i data-lucide="edit-3" class="w-3 h-3"></i>
+                                        </a>
+                                    @endcan
                                     <a href="{{ route('pengirimandriver.show', Crypt::encrypt($d->no_pengiriman)) }}"
                                         class="w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#284c9a] dark:text-blue-400 hover:bg-blue-100 flex items-center justify-center transition"
                                         title="Detail Lembar Kerja">

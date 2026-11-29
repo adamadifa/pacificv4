@@ -72,7 +72,7 @@
 <body>
     <div class="header">
         <h4 class="title">
-            KOMISI DRIVER HELPER <br>
+            KOMISI DRIVER HELPER {{ request('format') == '2' ? '(PENGIRIMAN DRIVER)' : '' }}<br>
         </h4>
         <h4>PERIODE {{ DateToIndo($dari) }} - {{ DateToIndo($sampai) }}</h4>
         @if ($cabang != null)
@@ -116,7 +116,7 @@
                         <th style="text-align: left;">Value/Unit</th>
                         <td class="right">
                             @php
-                                $value_unit = ROUND($settingkomisidriverhelper->komisi_salesman / $qty_penjualan, 2);
+                                $value_unit = $qty_penjualan > 0 ? ROUND($settingkomisidriverhelper->komisi_salesman / $qty_penjualan, 2) : 0;
                             @endphp
                             {{ formatAngkaDesimal($value_unit) }}
                         </td>
@@ -215,7 +215,7 @@
                     //         $total_qty,
                     // );
 
-                    $komisi_gudang = ($grandtotal_komisi / $jml_personil) * 0.6;
+                    $komisi_gudang = $jml_personil > 0 ? ($grandtotal_komisi / $jml_personil) * 0.6 : 0;
                 @endphp
                 <td>{{ formatAngka($grandtotal_komisi) }}</td>
                 <td>{{ formatAngka($jml_personil) }}</td>

@@ -2336,6 +2336,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengirimandriver/getbycabang', 'getbycabang')->name('pengirimandriver.getbycabang')->can('pengirimandriver.create');
         Route::get('/pengirimandriver/getpelanggan', 'getpelanggan')->name('pengirimandriver.getpelanggan')->can('pengirimandriver.create');
         Route::post('/pengirimandriver/store', 'store')->name('pengirimandriver.store')->can('pengirimandriver.store');
+        Route::get('/pengirimandriver/{no_pengiriman}/edit', 'edit')->name('pengirimandriver.edit')->can('pengirimandriver.edit');
+        Route::put('/pengirimandriver/{no_pengiriman}/update', 'update')->name('pengirimandriver.update')->can('pengirimandriver.update');
         Route::get('/pengirimandriver/{no_pengiriman}/show', 'show')->name('pengirimandriver.show')->can('pengirimandriver.index');
         Route::delete('/pengirimandriver/{no_pengiriman}/delete', 'destroy')->name('pengirimandriver.delete')->can('pengirimandriver.delete');
     });

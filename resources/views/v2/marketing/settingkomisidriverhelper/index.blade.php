@@ -235,12 +235,26 @@
                                         <i data-lucide="edit-3" class="w-3 h-3"></i>
                                     </button>
 
-                                    <!-- 2. Cetak Laporan -->
-                                    <a href="{{ route('settingkomisidriverhelper.cetak', Crypt::encrypt($d->kode_komisi)) }}" target="_blank"
-                                        class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:hover:bg-blue-900 dark:text-blue-300 flex items-center justify-center transition cursor-pointer"
-                                        title="Cetak Rekap Komisi">
-                                        <i data-lucide="printer" class="w-3 h-3"></i>
-                                    </a>
+                                    <!-- 2. Cetak Laporan (Dropdown Format 1 & Format 2) -->
+                                    <div class="relative inline-block print-dropdown-wrapper">
+                                        <button type="button"
+                                            class="btn-print-dropdown w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:hover:bg-blue-900 dark:text-blue-300 flex items-center justify-center transition cursor-pointer"
+                                            title="Cetak Rekap Komisi">
+                                            <i data-lucide="printer" class="w-3 h-3"></i>
+                                        </button>
+                                        <div class="print-dropdown-menu hidden fixed w-52 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-[9999] text-left">
+                                            <a href="{{ route('settingkomisidriverhelper.cetak', Crypt::encrypt($d->kode_komisi)) }}" target="_blank"
+                                                class="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-[#284c9a] dark:text-blue-400"></i>
+                                                <span>Format 1 (DPB)</span>
+                                            </a>
+                                            <a href="{{ route('settingkomisidriverhelper.cetak', Crypt::encrypt($d->kode_komisi)) }}?format=2" target="_blank"
+                                                class="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                <i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                                                <span>Format 2 (Pengiriman Driver)</span>
+                                            </a>
+                                        </div>
+                                    </div>
 
                                     <!-- 3. Export Excel -->
                                     <a href="{{ route('settingkomisidriverhelper.cetak', Crypt::encrypt($d->kode_komisi)) }}?export=true" target="_blank"
@@ -487,6 +501,37 @@
                     $form.submit();
                 }
             }
+        });
+
+        $(document).on('click', '.btn-print-dropdown', function(e) {
+            e.stopPropagation();
+            const $wrapper = $(this).closest('.print-dropdown-wrapper');
+            const $menu = $wrapper.find('.print-dropdown-menu');
+            const isOpen = !$menu.hasClass('hidden');
+
+            $('.print-dropdown-menu').addClass('hidden');
+            $('td.sticky').removeClass('!z-40');
+            $('tr').removeClass('!z-30 relative');
+
+            if (!isOpen) {
+                const rect = this.getBoundingClientRect();
+                const menuWidth = 208;
+                const menuHeight = 82;
+                const top = (window.innerHeight - rect.bottom < menuHeight + 16)
+                    ? rect.top - menuHeight - 6
+                    : rect.bottom + 6;
+                const left = Math.max(8, rect.right - menuWidth);
+
+                $menu.css({ top: top + 'px', left: left + 'px' }).removeClass('hidden');
+                $wrapper.closest('td.sticky').addClass('!z-40');
+                $wrapper.closest('tr').addClass('!z-30 relative');
+            }
+        });
+
+        $(document).on('click', function() {
+            $('.print-dropdown-menu').addClass('hidden');
+            $('td.sticky').removeClass('!z-40');
+            $('tr').removeClass('!z-30 relative');
         });
 
     });

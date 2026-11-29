@@ -20,6 +20,8 @@
             'ajuankumulatif.index',
             'programikatan2026.index',
             'programmarketing.index',
+            'pengirimandriver.index',
+            'fpb.index',
         ])
     )
     <li class="menu-item {{ request()->is([
@@ -40,6 +42,10 @@
             'worksheetom/dokumenopname',
             'worksheetom/dokumenopname/*',
             'worksheetom/*',
+            'pengirimandriver',
+            'pengirimandriver/*',
+            'fpb',
+            'fpb/*',
             'ajuanprogramikatan',
             'ajuanprogramikatan/*',
             'pencairanprogramikatan',
@@ -217,6 +223,24 @@
                     <a href="{{ route('worksheetom.dokumenopname') }}" class="menu-link">
                         <i class="menu-icon tf-icons ti ti-box"></i>
                         <div>Upload Dok. Opname</div>
+                    </a>
+                </li>
+            @endcan
+
+            @can('pengirimandriver.index')
+                <li class="menu-item {{ request()->is(['pengirimandriver', 'pengirimandriver/*']) ? 'active' : '' }}">
+                    <a href="{{ route('pengirimandriver.index') }}" class="menu-link">
+                        <i class="menu-icon tf-icons ti ti-truck"></i>
+                        <div>Pengiriman Driver</div>
+                    </a>
+                </li>
+            @endcan
+
+            @can('fpb.index')
+                <li class="menu-item {{ request()->is(['fpb', 'fpb/*']) ? 'active' : '' }}">
+                    <a href="{{ route('fpb.index') }}" class="menu-link">
+                        <i class="menu-icon tf-icons ti ti-clipboard-list"></i>
+                        <div>FPB</div>
                     </a>
                 </li>
             @endcan
