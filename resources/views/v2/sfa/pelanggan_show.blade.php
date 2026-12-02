@@ -96,6 +96,7 @@
                 <div class="relative h-44 sm:h-auto sm:flex-1 sm:min-h-[220px] w-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                     @if (Storage::disk('public')->exists('/pelanggan/' . $pelanggan->foto) && !empty($pelanggan->foto))
                         <img src="{{ getfotoPelanggan($pelanggan->foto) }}" alt="{{ $pelanggan->nama_pelanggan }}" id="foto"
+                            onerror="this.onerror=null; this.src='/assets/img/elements/1.jpg';"
                             class="w-full h-full object-cover">
                     @else
                         <img src="{{ asset('assets/img/elements/1.jpg') }}" alt="{{ $pelanggan->nama_pelanggan }}" id="foto"

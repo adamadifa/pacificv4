@@ -1663,7 +1663,13 @@
             @include('layouts.navbar')
 
             <!-- SCROLLABLE PAGE BODY -->
-            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
+            <main id="v2-main-scroll" class="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
+                <div id="v2-ptr-indicator" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#284c9a] text-white text-[11px] font-bold shadow-md opacity-0 -translate-y-3 transition-all duration-150">
+                    <svg id="v2-ptr-spinner" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round"/>
+                    </svg>
+                    <span id="v2-ptr-text">Tarik untuk memuat ulang</span>
+                </div>
                 
                 <div class="flex-1">
                     <!-- Impersonation Notice Banner -->
@@ -2287,6 +2293,71 @@
             });
         </script>
     @endif
+
+    <script>
+        (function () {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            }
+
+            var mainEl = document.getElementById('v2-main-scroll');
+            var indicator = document.getElementById('v2-ptr-indicator');
+            var spinner = document.getElementById('v2-ptr-spinner');
+            var textEl = document.getElementById('v2-ptr-text');
+            if (!mainEl || !indicator || !spinner || !textEl) return;
+
+            var startY = 0;
+            var pulling = false;
+            var triggered = false;
+            var threshold = 75;
+
+            mainEl.addEventListener('touchstart', function (e) {
+                if (mainEl.scrollTop <= 0 && e.touches.length === 1) {
+                    startY = e.touches[0].clientY;
+                    pulling = true;
+                    triggered = false;
+                } else {
+                    pulling = false;
+                }
+            }, { passive: true });
+
+            mainEl.addEventListener('touchmove', function (e) {
+                if (!pulling) return;
+                var diff = e.touches[0].clientY - startY;
+                if (diff <= 0 || mainEl.scrollTop > 0) {
+                    indicator.classList.add('opacity-0', '-translate-y-3');
+                    triggered = false;
+                    return;
+                }
+                if (diff > 18) {
+                    indicator.classList.remove('opacity-0', '-translate-y-3');
+                    indicator.classList.add('opacity-100', 'translate-y-2');
+                    if (diff >= threshold) {
+                        triggered = true;
+                        textEl.textContent = 'Lepas untuk refresh...';
+                        spinner.style.transform = 'rotate(180deg)';
+                    } else {
+                        triggered = false;
+                        textEl.textContent = 'Tarik untuk memuat ulang';
+                        spinner.style.transform = 'rotate(' + Math.min(180, Math.round(diff * 2)) + 'deg)';
+                    }
+                }
+            }, { passive: true });
+
+            mainEl.addEventListener('touchend', function () {
+                if (!pulling) return;
+                pulling = false;
+                if (triggered) {
+                    textEl.textContent = 'Memuat ulang...';
+                    spinner.classList.add('animate-spin');
+                    window.location.reload();
+                } else {
+                    indicator.classList.add('opacity-0', '-translate-y-3');
+                    indicator.classList.remove('opacity-100', 'translate-y-2');
+                }
+            }, { passive: true });
+        })();
+    </script>
 
     @yield('scripts')
     @stack('scripts')

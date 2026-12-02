@@ -52,26 +52,22 @@ function getdocMarker($file)
 
 function getfotoPelanggan($file)
 {
-    $url = url('/storage/pelanggan/' . $file);
-    return $url;
+    return '/storage/pelanggan/' . ltrim((string) $file, '/');
 }
 
 function getfotoGiro($file)
 {
-    $url = url('/storage/giro/' . $file);
-    return $url;
+    return '/storage/giro/' . ltrim((string) $file, '/');
 }
 
 function getfotoPelangganowner($file)
 {
-    $url = url('/storage/pelanggan/owner/' . $file);
-    return $url;
+    return '/storage/pelanggan/owner/' . ltrim((string) $file, '/');
 }
 
 function getfotoAktifitias($file)
 {
-    $url = url('/storage/uploads/aktifitas_smm/' . $file);
-    return $url;
+    return '/storage/uploads/aktifitas_smm/' . ltrim((string) $file, '/');
 }
 
 function getfotoKaryawan($file)
