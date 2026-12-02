@@ -59,23 +59,23 @@ class SendBroadcastTagihanJob implements ShouldQueue
             . "Terima kasih.";
 
         // Redirect ke nomor test 082220804021 untuk testing
-        $phone = '628122266840';
+        $phone = '6282220804021';
 
-        $imageUrl = 'https://app.portalmp.com/storage/karyawan/22.10.452.jpg';
+        $gatewayUrl = config('services.wa_gateway.url', 'https://wa.portalmp.com');
+        $apiKey = config('services.wa_gateway.api_key', 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn');
+        $sender = config('services.wa_gateway.sender', '6289670444321');
 
         $pesan = [
-            'api_key' => 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn',
-            'sender' => '6282220804021',
+            'api_key' => $apiKey,
+            'sender' => $sender,
             'number' => $phone,
-            'media_type' => 'image',
-            'caption' => $message,
-            'url' => $imageUrl
+            'message' => $message,
         ];
 
         $curl = curl_init();
 
         curl_setopt_array($curl, [
-            CURLOPT_URL => 'https://wa.portalmp.com/send-media',
+            CURLOPT_URL => $gatewayUrl . '/send-message',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,

@@ -164,4 +164,38 @@ class AktifitassmmController extends Controller
         $data['aktifitas'] = $aktifitas;
         return view('aktifitas_smm.getdetailaktifitas', $data);
     }
+
+    public function destroy(Request $request, $kode_aktifitas)
+    {
+        try {
+            $aktifitas = AktifitasSMM::where('kode_aktifitas', $kode_aktifitas)
+                ->where('id_user', auth()->user()->id)
+                ->first();
+
+            if (!$aktifitas) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['status' => 'error', 'message' => 'Data aktifitas tidak ditemukan.'], 404);
+                }
+                return back()->with(['error' => 'Data aktifitas tidak ditemukan.']);
+            }
+
+            if (!empty($aktifitas->foto)) {
+                Storage::delete('public/uploads/aktifitas_smm/' . $aktifitas->foto);
+            }
+
+            AktifitasSMM::where('kode_aktifitas', $kode_aktifitas)
+                ->where('id_user', auth()->user()->id)
+                ->delete();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['status' => 'success', 'message' => 'Aktifitas berhasil dihapus.']);
+            }
+            return back()->with(['success' => 'Aktifitas berhasil dihapus.']);
+        } catch (\Exception $e) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+            }
+            return back()->with(['error' => $e->getMessage()]);
+        }
+    }
 }

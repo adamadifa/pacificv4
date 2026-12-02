@@ -719,14 +719,24 @@
                 @endcan
 
                 <!-- WA Komplain -->
-                @if (auth()->user()->hasRole(['super admin']))
+                @can('wakomplain.index')
                     <li class="menu-item {{ request()->is(['wa-komplain', 'wa-komplain/*']) ? 'active' : '' }}">
                         <a href="{{ route('wa-komplain.index') }}" class="menu-link">
                             <i class="menu-icon tf-icons ti ti-brand-whatsapp"></i>
                             <div>Komplain WA</div>
                         </a>
                     </li>
-                @endif
+                @endcan
+
+                <!-- E-letter -->
+                @can('eletter.index')
+                    <li class="menu-item">
+                        <a href="https://surat.portalmp.com" target="_blank" rel="noopener noreferrer" class="menu-link">
+                            <i class="menu-icon tf-icons ti ti-mail"></i>
+                            <div>E-letter</div>
+                        </a>
+                    </li>
+                @endcan
 
                 <!-- Panduan -->
                 @if (auth()->user()->hasRole(['super admin', 'gm administrasi']))

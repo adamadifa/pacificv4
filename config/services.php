@@ -31,4 +31,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'wa_gateway' => [
+        'url' => rtrim(env('WA_GATEWAY_URL', 'https://wa.portalmp.com'), '/'),
+        'api_key' => env('WA_GATEWAY_API_KEY', 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn'),
+        'sender' => env('WA_GATEWAY_SENDER', '6289670444321'),
+    ],
+
 ];

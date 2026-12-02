@@ -91,6 +91,62 @@
         $('#tanggal').change(function() {
             getAktifitas();
         });
+
+        $(document).on('click', '.btn-delete-aktifitas', function() {
+            const kode = $(this).data('kode');
+            const $btn = $(this);
+
+            const executeDelete = () => {
+                $btn.prop('disabled', true).addClass('opacity-50 pointer-events-none');
+                $.ajax({
+                    method: "DELETE",
+                    url: "{{ url('/aktifitassmm') }}/" + encodeURIComponent(kode) + "/delete",
+                    data: {
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(res) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil',
+                                text: res.message || 'Aktifitas berhasil dihapus.',
+                                timer: 1500,
+                                showConfirmButton: false
+                            });
+                        }
+                        getAktifitas();
+                    },
+                    error: function(xhr) {
+                        $btn.prop('disabled', false).removeClass('opacity-50 pointer-events-none');
+                        const msg = xhr.responseJSON?.message || 'Gagal menghapus aktifitas.';
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({ icon: 'error', title: 'Gagal', text: msg });
+                        } else {
+                            alert(msg);
+                        }
+                    }
+                });
+            };
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Hapus Aktifitas?',
+                    text: 'Data aktifitas dan foto yang dihapus tidak dapat dikembalikan.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, Hapus',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        executeDelete();
+                    }
+                });
+            } else if (confirm('Hapus aktifitas ini?')) {
+                executeDelete();
+            }
+        });
     });
 </script>
 @endpush

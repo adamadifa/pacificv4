@@ -2,7 +2,7 @@
     @csrf
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-        <div class="field-group">
+        <div class="field-group sm:col-span-2">
             <label for="formatlaporan_ledger" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                 Format Laporan <span class="text-rose-500">*</span>
             </label>
@@ -26,7 +26,7 @@
         </div>
 
         <!-- Jenis Laporan Buku Besar (Detail / Rekap) -->
-        <div class="field-group" id="jenislaporan_container" style="display: none;">
+        <div class="field-group sm:col-span-2" id="jenislaporan_container" style="display: none;">
             <label for="jenis_laporan_ledger" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                 Jenis Laporan
             </label>
@@ -43,7 +43,7 @@
         </div>
 
         <!-- Format Cetak Neraca / Laba Rugi -->
-        <div class="field-group" id="formatcetak_container" style="display: none;">
+        <div class="field-group sm:col-span-2" id="formatcetak_container" style="display: none;">
             <label for="formatcetak_ledger" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                 Format Cetak
             </label>

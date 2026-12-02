@@ -241,7 +241,7 @@
         const splash = document.getElementById('portal5Splash');
         if (splash) {
             const splashKey = 'pacific_portal_v5_splash_seen';
-            const alwaysPreviewSplash = true; // Ubah ke false setelah selesai cek tampilan
+            const alwaysPreviewSplash = false;
             if (alwaysPreviewSplash || !localStorage.getItem(splashKey)) {
                 document.body.appendChild(splash);
                 splash.style.display = 'flex';
