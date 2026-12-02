@@ -17,6 +17,18 @@ class Penjualansalesman extends Component
     public $nama_pelanggan;
     public function render()
     {
+        $kodeSalesman = auth()->user()->kode_salesman;
+        if (empty($kodeSalesman)) {
+            return view('livewire.penjualansalesman', ['datapenjualan' => collect()]);
+        }
+
+        $startDate = ($this->dari && $this->sampai) ? $this->dari : config('global.start_date');
+        $endDate = ($this->dari && $this->sampai) ? $this->sampai : config('global.end_date');
+
+        $movefakturSub = DB::table('marketing_penjualan_movefaktur as mf1')
+            ->select('mf1.no_faktur', 'mf1.kode_salesman_baru')
+            ->whereRaw('mf1.id = (SELECT MAX(mf2.id) FROM marketing_penjualan_movefaktur mf2 WHERE mf2.no_faktur = mf1.no_faktur)');
+
         $data = Penjualan::select(
             'marketing_penjualan.no_faktur',
             'marketing_penjualan.kode_pelanggan',
@@ -32,46 +44,27 @@ class Penjualansalesman extends Component
         )
             ->addSelect(DB::raw('(SELECT SUM(subtotal) FROM marketing_penjualan_detail WHERE no_faktur = marketing_penjualan.no_faktur) as total_bruto'))
             ->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
-            ->leftJoin(
-                DB::raw("(
-                    SELECT
-                        marketing_penjualan.no_faktur,
-                        IF( salesbaru IS NULL, marketing_penjualan.kode_salesman, salesbaru ) AS kode_salesman_baru,
-                        IF( cabangbaru IS NULL, salesman.kode_cabang, cabangbaru ) AS kode_cabang_baru
-                    FROM
-                        marketing_penjualan
-                    INNER JOIN salesman ON marketing_penjualan.kode_salesman = salesman.kode_salesman
-                    LEFT JOIN (
-                    SELECT
-                        no_faktur,
-                        marketing_penjualan_movefaktur.kode_salesman_baru AS salesbaru,
-                        salesman.kode_cabang AS cabangbaru
-                    FROM
-                        marketing_penjualan_movefaktur
-                        INNER JOIN salesman ON marketing_penjualan_movefaktur.kode_salesman_baru = salesman.kode_salesman
-                    WHERE id IN (SELECT MAX(id) as id FROM marketing_penjualan_movefaktur GROUP BY no_faktur)
-                    ) movefaktur ON ( marketing_penjualan.no_faktur = movefaktur.no_faktur)
-                ) pindahfaktur"),
-                function ($join) {
-                    $join->on('marketing_penjualan.no_faktur', '=', 'pindahfaktur.no_faktur');
-                }
-            )
+            ->leftJoinSub($movefakturSub, 'movefaktur', function ($join) {
+                $join->on('marketing_penjualan.no_faktur', '=', 'movefaktur.no_faktur');
+            })
+            ->whereBetween('marketing_penjualan.tanggal', [$startDate, $endDate])
+            ->where(function ($q) use ($kodeSalesman) {
+                $q->where('movefaktur.kode_salesman_baru', $kodeSalesman)
+                    ->orWhere(function ($q2) use ($kodeSalesman) {
+                        $q2->whereNull('movefaktur.kode_salesman_baru')
+                            ->where('marketing_penjualan.kode_salesman', $kodeSalesman);
+                    });
+            })
             ->when($this->nofaktur_search, function ($query) {
                 $query->where('marketing_penjualan.no_faktur', $this->nofaktur_search);
             })
             ->when($this->nama_pelanggan, function ($query) {
                 $query->where('pelanggan.nama_pelanggan', 'like', '%' . $this->nama_pelanggan . '%');
             })
-            ->when($this->dari && $this->sampai, function ($query) {
-                $query->whereBetween('marketing_penjualan.tanggal', [$this->dari, $this->sampai]);
-            })
-            ->when(!$this->dari && !$this->sampai, function ($query) {
-                $query->whereBetween('marketing_penjualan.tanggal', [config('global.start_date'), config('global.end_date')]);
-            })
-            ->where('kode_salesman_baru', auth()->user()->kode_salesman)
             ->orderBy('marketing_penjualan.tanggal', 'desc')
             ->limit(10)
             ->get();
+
         return view('livewire.penjualansalesman', ['datapenjualan' => $data]);
     }
 }

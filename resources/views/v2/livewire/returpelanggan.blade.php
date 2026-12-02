@@ -34,8 +34,8 @@
         </div>
 
         @if ($dataretur->hasPages())
-            <div class="pt-2">
-                {{ $dataretur->links() }}
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                {{ $dataretur->links('v2.components.pagination-livewire') }}
             </div>
         @endif
     @endif

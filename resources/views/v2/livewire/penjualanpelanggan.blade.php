@@ -61,8 +61,8 @@
         </div>
 
         @if ($datapenjualan->hasPages())
-            <div class="pt-2">
-                {{ $datapenjualan->links() }}
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                {{ $datapenjualan->links('v2.components.pagination-livewire') }}
             </div>
         @endif
     @endif
