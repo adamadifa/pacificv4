@@ -117,6 +117,6 @@ Route::any('/adms/receive', [AdmsController::class, 'receiveX100c']);
 // WA AI Customer Service Webhook
 Route::middleware('webhook.token')->post('/wa-complain/store', [\App\Http\Controllers\Api\WaComplainController::class, 'store']);
 
-// Landing Page Public API
-Route::get('/landingpage/products', [\App\Http\Controllers\Api\LandingPageProductApiController::class, 'index']);
-Route::get('/landingpage/cabang', [\App\Http\Controllers\Api\LandingPageProductApiController::class, 'cabang']);
+// Public Landing Page API (Produk & Cabang Aktif)
+Route::get('/landingpage/products', [\App\Http\Controllers\Api\LandingPageApiController::class, 'products']);
+Route::get('/landingpage/cabang', [\App\Http\Controllers\Api\LandingPageApiController::class, 'cabang']);

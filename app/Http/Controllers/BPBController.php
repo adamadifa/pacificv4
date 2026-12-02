@@ -75,7 +75,7 @@ class BPBController extends Controller
             })
             // 🔥 FILTER STATUS
             ->when($request->status == 'selesai', function ($q) {
-                $q->havingRaw('total_serah_terima = total_bpb');
+                $q->havingRaw('total_serah_terima >= total_bpb');
             })
             ->when($request->status == 'proses', function ($q) {
                 $q->havingRaw('(total_serah_terima < total_bpb OR total_serah_terima IS NULL)');

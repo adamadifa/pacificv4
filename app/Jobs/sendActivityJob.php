@@ -8,6 +8,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class sendActivityJob implements ShouldQueue
 {
@@ -41,27 +42,48 @@ class sendActivityJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $group_wa = ['120363181708613638@g.us', '120363048652516047@g.us', '120363023468297226@g.us'];
-        // $url = "https://sfa.pacific-tasikmalaya.com/storage/uploads/smactivity/";
-        // $url = "https://sfa.pedasalami.com/storage/uploads/smactivity/";
-        $url = "https://app.portalmp.com/storage/uploads/aktifitas_smm/";
-        $pesan = [
-            'api_key' => 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn',
-            'sender' => '6289670444321',
-            'number' => $this->id_group_wa,
-            'media_type' => 'image',
-            'caption' => '*' . $this->nama . ': (' . $this->cabang . ')* ' . $this->activity,
-            'url' => $url . $this->foto
-        ];
+        $gatewayUrl = config('services.wa_gateway.url', 'https://wa.portalmp.com');
+        $apiKey = config('services.wa_gateway.api_key', 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn');
+        $sender = config('services.wa_gateway.sender', '6289670444321');
+
+        $caption = '*' . $this->nama . ': (' . $this->cabang . ')* ' . $this->activity;
+        $hasFoto = !empty($this->foto) && $this->foto !== 'default.jpg';
+
+        if ($hasFoto) {
+            $url = rtrim(config('app.url', 'https://app.portalmp.com'), '/') . "/storage/uploads/aktifitas_smm/";
+            $storagePath = 'uploads/aktifitas_smm/' . $this->foto;
+            $fileBase64 = Storage::disk('public')->exists($storagePath)
+                ? base64_encode(Storage::disk('public')->get($storagePath))
+                : null;
+
+            $pesan = [
+                'api_key' => $apiKey,
+                'sender' => $sender,
+                'number' => $this->id_group_wa,
+                'media_type' => 'image',
+                'caption' => $caption,
+                'url' => $url . $this->foto,
+                'file_base64' => $fileBase64,
+            ];
+            $endpoint = $gatewayUrl . '/send-media';
+        } else {
+            $pesan = [
+                'api_key' => $apiKey,
+                'sender' => $sender,
+                'number' => $this->id_group_wa,
+                'message' => $caption,
+            ];
+            $endpoint = $gatewayUrl . '/send-message';
+        }
 
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://wa.portalmp.com/send-media',
+            CURLOPT_URL => $endpoint,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
+            CURLOPT_TIMEOUT => 30,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',
@@ -72,6 +94,11 @@ class sendActivityJob implements ShouldQueue
         ));
 
         $response = curl_exec($curl);
+        if (curl_errno($curl)) {
+            Log::error("WA Gateway error ke {$this->id_group_wa}: " . curl_error($curl));
+        } else {
+            Log::info("WA Gateway response ke {$this->id_group_wa}: " . $response);
+        }
         curl_close($curl);
         // if ($this->lv == "gm marketing") {
         //     foreach ($group_wa as $d) {

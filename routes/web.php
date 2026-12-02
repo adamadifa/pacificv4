@@ -121,6 +121,8 @@ use App\Http\Controllers\PencairanProgramIkatan2026Controller;
 use App\Http\Controllers\PenilaiankaryawanApprovalConfigController;
 use App\Http\Controllers\PenilaiankaryawanController;
 use App\Http\Controllers\PenjualanController;
+use App\Http\Controllers\PengirimanDriverController;
+use App\Http\Controllers\FpbController;
 use App\Http\Controllers\PenyesuaiangudangcabangController;
 use App\Http\Controllers\PenyesuaianupahController;
 use App\Http\Controllers\PermintaankirimanController;
@@ -265,11 +267,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/dashboard/rekapkendaraan', 'rekapkendaraan')->name('dashboard.rekapkendaraan');
         Route::post('/dashboard/rekapdppp', 'rekapdppp')->name('dashboard.rekapdppp');
         Route::post('/dashboard/rekapaup', 'rekapaup')->name('dashboard.rekapaup');
-        Route::post('/dashboard/rekapaupcabang ', 'rekapaupcabang')->name('dashboard.rekapaupcabang');
+        Route::post('/dashboard/rekapaupcabang', 'rekapaupcabang')->name('dashboard.rekapaupcabang');
 
         //Gudang Rekap DPB
-        Route::get('/dashboard/rekappersediaan ', 'rekappersediaan')->name('dashboard.rekappersediaan');
-        Route::get('/dashboard/rekappersediaancabang ', 'rekappersediaancabang')->name('dashboard.rekappersediaancabang');
+        Route::get('/dashboard/rekappersediaan', 'rekappersediaan')->name('dashboard.rekappersediaan');
+        Route::get('/dashboard/rekappersediaancabang', 'rekappersediaancabang')->name('dashboard.rekappersediaancabang');
 
 
         //Salesman
@@ -641,6 +643,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/bpbj/cekdetailtemp', 'cekdetailtemp')->name('bpbj.cekdetailtemp');
         Route::post('/bpbj/getrekaphasilproduksi', 'getrekaphasilproduksi')->name('bpbj.getrekaphasilproduksi');
         Route::post('/bpbj/getgrafikhasilproduksi', 'getgrafikhasilproduksi')->name('bpbj.getgrafikhasilproduksi');
+        Route::post('/bpbj/getgrafikhasilproduksijson', 'getgrafikhasilproduksijson')->name('bpbj.getgrafikhasilproduksijson');
     });
 
     Route::controller(FsthpController::class)->group(function () {
@@ -2316,6 +2319,39 @@ Route::middleware('auth')->group(function () {
 
 
 
+    Route::controller(FpbController::class)->group(function () {
+        Route::get('/fpb', 'index')->name('fpb.index')->can('fpb.index');
+        Route::get('/fpb/create', 'create')->name('fpb.create')->can('fpb.create');
+        Route::get('/fpb/getbycabang', 'getbycabang')->name('fpb.getbycabang')->can('fpb.create');
+        Route::get('/fpb/getfaktur', 'getfaktur')->name('fpb.getfaktur')->can('fpb.create');
+        Route::post('/fpb/store', 'store')->name('fpb.store')->can('fpb.store');
+        Route::get('/fpb/{no_fpb}/show', 'show')->name('fpb.show')->can('fpb.index');
+        Route::delete('/fpb/{no_fpb}/delete', 'destroy')->name('fpb.delete')->can('fpb.delete');
+    });
+
+    //SFA
+    Route::controller(PengirimanDriverController::class)->group(function () {
+        Route::get('/pengirimandriver', 'index')->name('pengirimandriver.index')->can('pengirimandriver.index');
+        Route::get('/pengirimandriver/create', 'create')->name('pengirimandriver.create')->can('pengirimandriver.create');
+        Route::get('/pengirimandriver/getbycabang', 'getbycabang')->name('pengirimandriver.getbycabang')->can('pengirimandriver.create');
+        Route::get('/pengirimandriver/getpelanggan', 'getpelanggan')->name('pengirimandriver.getpelanggan')->can('pengirimandriver.create');
+        Route::post('/pengirimandriver/store', 'store')->name('pengirimandriver.store')->can('pengirimandriver.store');
+        Route::get('/pengirimandriver/{no_pengiriman}/edit', 'edit')->name('pengirimandriver.edit')->can('pengirimandriver.edit');
+        Route::put('/pengirimandriver/{no_pengiriman}/update', 'update')->name('pengirimandriver.update')->can('pengirimandriver.update');
+        Route::get('/pengirimandriver/{no_pengiriman}/show', 'show')->name('pengirimandriver.show')->can('pengirimandriver.index');
+        Route::delete('/pengirimandriver/{no_pengiriman}/delete', 'destroy')->name('pengirimandriver.delete')->can('pengirimandriver.delete');
+    });
+
+    Route::controller(FpbController::class)->group(function () {
+        Route::get('/fpb', 'index')->name('fpb.index')->can('fpb.index');
+        Route::get('/fpb/create', 'create')->name('fpb.create')->can('fpb.create');
+        Route::get('/fpb/getbycabang', 'getbycabang')->name('fpb.getbycabang')->can('fpb.create');
+        Route::get('/fpb/getfaktur', 'getfaktur')->name('fpb.getfaktur')->can('fpb.create');
+        Route::post('/fpb/store', 'store')->name('fpb.store')->can('fpb.store');
+        Route::get('/fpb/{no_fpb}/show', 'show')->name('fpb.show')->can('fpb.index');
+        Route::delete('/fpb/{no_fpb}/delete', 'destroy')->name('fpb.delete')->can('fpb.delete');
+    });
+
     //SFA
     Route::controller(SfaControler::class)->group(function () {
         Route::get('/sfa/pelanggan', 'pelanggan')->name('sfa.pelanggan')->can('sfa.pelanggan');
@@ -2379,6 +2415,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/aktifitassmm/store', 'store')->name('aktifitassmm.store');
         Route::post('/aktifitassmm/getaktifitas', 'getaktifitas')->name('aktifitassmm.getaktifitas');
         Route::get('/aktifitassmm/{id_user}/{tanggal}/getdetailaktifitas', 'getdetailaktifitas')->name('aktifitassmm.getdetailaktifitas');
+        Route::delete('/aktifitassmm/{kode_aktifitas}/delete', 'destroy')->name('aktifitassmm.delete');
     });
 
 
@@ -2885,8 +2922,8 @@ Route::get('/test-wa', function () {
 });
 
 Route::middleware(['auth'])->prefix('wa-komplain')->group(function () {
-    Route::get('/', [\App\Http\Controllers\WaKomplainController::class, 'index'])->name('wa-komplain.index');
-    Route::get('/{id}', [\App\Http\Controllers\WaKomplainController::class, 'show'])->name('wa-komplain.show');
-    Route::post('/{id}/status', [\App\Http\Controllers\WaKomplainController::class, 'updateStatus'])->name('wa-komplain.status');
-    Route::post('/{id}/assign', [\App\Http\Controllers\WaKomplainController::class, 'assignTo'])->name('wa-komplain.assign');
+    Route::get('/', [\App\Http\Controllers\WaKomplainController::class, 'index'])->name('wa-komplain.index')->can('wakomplain.index');
+    Route::get('/{id}', [\App\Http\Controllers\WaKomplainController::class, 'show'])->name('wa-komplain.show')->can('wakomplain.show');
+    Route::post('/{id}/status', [\App\Http\Controllers\WaKomplainController::class, 'updateStatus'])->name('wa-komplain.status')->can('wakomplain.update');
+    Route::post('/{id}/assign', [\App\Http\Controllers\WaKomplainController::class, 'assignTo'])->name('wa-komplain.assign')->can('wakomplain.update');
 });
