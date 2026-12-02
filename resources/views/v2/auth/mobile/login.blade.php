@@ -117,6 +117,32 @@
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
     </form>
+
+    <!-- PWA Install Prompt Banner (V2 Mobile) -->
+    <div id="pwa-install-prompt" class="fixed bottom-0 left-0 right-0 z-50 p-3.5 transform translate-y-full transition-all duration-300 ease-out hidden">
+        <div class="max-w-md mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-4 space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#284c9a] text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">Install Aplikasi Portal MP</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Akses lebih cepat langsung dari layar utama HP Anda.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="pwa-btn-cancel"
+                    class="flex-1 h-[36px] rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+                    Nanti
+                </button>
+                <button type="button" id="pwa-btn-install"
+                    class="flex-1 h-[36px] rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] text-white text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Install Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('scripts')
@@ -201,6 +227,53 @@
                 `;
             });
         }
+
+        // Register Service Worker & PWA Install Prompt
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
+        }
+
+        let deferredPrompt = null;
+        const pwaPrompt = document.getElementById('pwa-install-prompt');
+        const btnInstall = document.getElementById('pwa-btn-install');
+        const btnCancel = document.getElementById('pwa-btn-cancel');
+
+        function hidePwaPrompt() {
+            if (!pwaPrompt) return;
+            pwaPrompt.classList.add('translate-y-full');
+            setTimeout(() => pwaPrompt.classList.add('hidden'), 300);
+        }
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (pwaPrompt && !sessionStorage.getItem('pwa-prompt-dismissed')) {
+                pwaPrompt.classList.remove('hidden');
+                setTimeout(() => pwaPrompt.classList.remove('translate-y-full'), 50);
+            }
+        });
+
+        if (btnInstall) {
+            btnInstall.addEventListener('click', async function () {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                hidePwaPrompt();
+            });
+        }
+
+        if (btnCancel) {
+            btnCancel.addEventListener('click', function () {
+                sessionStorage.setItem('pwa-prompt-dismissed', 'true');
+                hidePwaPrompt();
+            });
+        }
+
+        window.addEventListener('appinstalled', function () {
+            deferredPrompt = null;
+            hidePwaPrompt();
+        });
     });
 </script>
 @endsection
