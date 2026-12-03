@@ -1,87 +1,100 @@
 @php
     $numFormat = function($val) {
-        return number_format((float)($val ?? 0), 0, ',', '.');
+        $num = (float)($val ?? 0);
+        return $num == 0 ? '' : number_format($num, 0, ',', '.');
     };
 @endphp
 
 <div class="space-y-4">
 
-    <!-- HEADER INFO STRIP & DRIVER HELPER -->
-    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 p-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            
-            <!-- Dokumen Information -->
-            <div class="lg:col-span-7">
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                    <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">No. DPB</span>
-                        <span id="no_dpb_text" class="font-bold font-mono-num text-[#284c9a] dark:text-blue-400 text-sm">{{ $dpb->no_dpb }}</span>
+    <!-- HEADER SUMMARY STRIP (PACIFIC NAVY) & DRIVER HELPER -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <!-- Pacific Navy Summary Strip -->
+        <div class="lg:col-span-8 relative bg-[#284c9a] rounded-xl overflow-hidden shadow-xs text-white flex flex-col justify-between">
+            <svg class="absolute right-0 top-0 h-full w-56 text-white/[0.06] pointer-events-none" viewBox="0 0 220 120" fill="none">
+                <circle cx="190" cy="20" r="95" stroke="currentColor" stroke-width="28"/>
+                <circle cx="190" cy="20" r="52" stroke="currentColor" stroke-width="16"/>
+            </svg>
+
+            <!-- Top Bar: No. DPB & Status Kembali -->
+            <div class="relative px-4 py-2.5 border-b border-white/15 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                        <i data-lucide="truck" class="w-3.5 h-3.5 text-white"></i>
                     </div>
                     <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">Tanggal Ambil</span>
-                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ DateToIndo($dpb->tanggal_ambil) }}</span>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">Tanggal Kembali</span>
-                        <div>
-                            @if (!empty($dpb->tanggal_kembali))
-                                <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ DateToIndo($dpb->tanggal_kembali) }}</span>
-                            @else
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                    Belum Kembali
-                                </span>
-                            @endif
-                        </div>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">Salesman</span>
-                        <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $dpb->nama_salesman }}</span>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">Cabang</span>
-                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ textUpperCase($dpb->nama_cabang) }}</span>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-semibold text-slate-400">No. Kendaraan</span>
-                        <span class="font-mono-num font-semibold text-slate-800 dark:text-slate-100">{{ $dpb->no_polisi }}</span>
-                    </div>
-                    <div class="sm:col-span-3">
-                        <span class="block text-[11px] font-semibold text-slate-400">Tujuan</span>
-                        <span class="font-medium text-slate-700 dark:text-slate-300">{{ $dpb->tujuan }}</span>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-white/65 leading-none">No. DPB</span>
+                        <span id="no_dpb_text" class="text-sm font-black font-mono-num tracking-tight text-white">{{ $dpb->no_dpb }}</span>
                     </div>
                 </div>
-            </div>
 
-            <!-- Driver & Helper Summary -->
-            <div class="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-slate-800 pl-0 lg:pl-4">
-                <div class="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
-                    <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                        <span class="font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Driver & Helper</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-medium">
-                            Driver: <b>{{ $driver != null ? $driver->nama_driver_helper : '-' }}</b>
+                <div class="flex items-center gap-2">
+                    @if (!empty($dpb->tanggal_kembali))
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
+                            <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                            <span>Kembali: {{ DateToIndo($dpb->tanggal_kembali) }}</span>
                         </span>
-                    </div>
-                    <div class="max-h-28 overflow-y-auto">
-                        <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
-                                @forelse ($driverhelper as $dh)
-                                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
-                                        <td class="py-1 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400 w-24">{{ $dh->kode_driver_helper }}</td>
-                                        <td class="py-1 px-3 text-slate-700 dark:text-slate-200">{{ $dh->nama_driver_helper }}</td>
-                                        <td class="py-1 px-3 text-right font-mono-num font-bold text-slate-800 dark:text-slate-100 w-20">{{ formatAngkaDesimal3($dh->jumlah) }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="3" class="py-2 px-3 text-center text-slate-400 text-[11px]">Tidak ada helper terdaftar</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400/20 text-amber-100 border border-amber-300/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                            <span>Belum Kembali</span>
+                        </span>
+                    @endif
                 </div>
             </div>
 
+            <!-- Bottom Grid: 4 Info Columns -->
+            <div class="relative grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/15">
+                <div class="p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-white/65">Tanggal Ambil</span>
+                    <span class="block text-xs font-bold text-white mt-0.5">{{ DateToIndo($dpb->tanggal_ambil) }}</span>
+                </div>
+                <div class="p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-white/65">Salesman</span>
+                    <span class="block text-xs font-bold text-white mt-0.5 truncate" title="{{ $dpb->nama_salesman }}">{{ $dpb->nama_salesman }}</span>
+                </div>
+                <div class="p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-white/65">Cabang &amp; Kendaraan</span>
+                    <span class="block text-xs font-bold text-white mt-0.5">{{ textUpperCase($dpb->nama_cabang) }}</span>
+                    <span class="block text-[11px] font-mono-num text-white/75">{{ $dpb->no_polisi ?: '-' }}</span>
+                </div>
+                <div class="p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-white/65">Tujuan</span>
+                    <span class="block text-xs font-bold text-white mt-0.5 truncate" title="{{ $dpb->tujuan }}">{{ $dpb->tujuan ?: '-' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Driver & Helper Card -->
+        <div class="lg:col-span-4 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs flex flex-col">
+            <div class="px-3.5 py-2 bg-[#284c9a] text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-blue-200"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider">Driver &amp; Helper</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-bold truncate max-w-[140px]" title="{{ $driver != null ? $driver->nama_driver_helper : '-' }}">
+                    Driver: {{ $driver != null ? $driver->nama_driver_helper : '-' }}
+                </span>
+            </div>
+            <div class="flex-1 overflow-y-auto max-h-[118px]">
+                <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                        @forelse ($driverhelper as $dh)
+                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
+                                <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400 w-24">{{ $dh->kode_driver_helper }}</td>
+                                <td class="py-1.5 px-3 font-medium text-slate-700 dark:text-slate-200">{{ $dh->nama_driver_helper }}</td>
+                                <td class="py-1.5 px-3 text-right font-mono-num font-bold text-slate-800 dark:text-slate-100 w-20">{{ formatAngkaDesimal3($dh->jumlah) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="py-6 px-3 text-center text-slate-400 text-[11px]">
+                                    Tidak ada helper terdaftar
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

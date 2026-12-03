@@ -1,6 +1,7 @@
 @php
     $numFormat = function($val) {
-        return number_format((float)($val ?? 0), 0, ',', '.');
+        $num = (float)($val ?? 0);
+        return $num == 0 ? '' : number_format($num, 0, ',', '.');
     };
 @endphp
 

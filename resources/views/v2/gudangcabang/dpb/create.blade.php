@@ -192,7 +192,7 @@
     <!-- DETAIL ITEMS TABLE (PAS SESUAI LEBAR MODAL & KOMPAK) -->
     <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
         <div class="overflow-x-auto max-h-[320px]">
-            <table class="w-full table-fixed text-xs text-left border-collapse whitespace-nowrap">
+            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
                 <thead class="sticky top-0 z-10">
                     <!-- Row 1: Header Strip (colspan=6) -->
                     <tr class="bg-[#284c9a] text-white">
@@ -208,12 +208,12 @@
                     </tr>
                     <!-- Row 2: Column Titles -->
                     <tr class="bg-[#1e3a78] text-white text-[11px] border-none">
-                        <th class="py-1.5 px-3 text-center w-12 font-bold uppercase tracking-wider text-white/90 border-none">NO</th>
-                        <th class="py-1.5 px-3 text-center w-24 font-bold uppercase tracking-wider text-white/90 border-none">KODE</th>
-                        <th class="py-1.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">NAMA PRODUK</th>
-                        <th class="py-1.5 px-3 text-right font-bold uppercase tracking-wider text-white/90 border-none w-32">DUS / BALL</th>
-                        <th class="py-1.5 px-3 text-right font-bold uppercase tracking-wider text-white/90 border-none w-32">PACK</th>
-                        <th class="py-1.5 px-3 text-right font-bold uppercase tracking-wider text-white/90 border-none w-32">PCS</th>
+                        <th class="py-2 px-2.5 text-center w-10 font-bold uppercase tracking-wider text-white/90 border-none">NO</th>
+                        <th class="py-2 px-2.5 text-center w-20 font-bold uppercase tracking-wider text-white/90 border-none">KODE</th>
+                        <th class="py-2 px-3 min-w-[200px] font-bold uppercase tracking-wider text-white/90 border-none">NAMA PRODUK</th>
+                        <th class="py-2 px-2.5 text-right font-bold uppercase tracking-wider text-white/90 border-none w-28">DUS / BALL</th>
+                        <th class="py-2 px-2.5 text-right font-bold uppercase tracking-wider text-white/90 border-none w-28">PACK</th>
+                        <th class="py-2 px-2.5 text-right font-bold uppercase tracking-wider text-white/90 border-none w-28">PCS</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
@@ -226,7 +226,7 @@
                                 <input type="hidden" name="isi_pcs_pack[]" value="{{ $d->isi_pcs_pack }}">
                                 <span class="font-mono-num font-bold text-[#284c9a] dark:text-blue-400">{{ $d->kode_produk }}</span>
                             </td>
-                            <td class="py-1 px-3 font-medium text-slate-800 dark:text-slate-200 truncate" title="{{ $d->nama_produk }}">
+                            <td class="py-1 px-3 font-medium text-slate-800 dark:text-slate-200">
                                 {{ $d->nama_produk }}
                             </td>
                             <td class="py-1 px-2.5 text-right">
