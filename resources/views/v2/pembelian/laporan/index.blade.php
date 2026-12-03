@@ -323,6 +323,24 @@
             lucide.createIcons();
         }
 
+        // Pertahankan parameter exportButton saat tombol di-disable pada event submit di semua sub-laporan pembelian
+        $(document).on('click', '.laporan-panel form button[type="submit"]', function() {
+            const $btn = $(this);
+            const $form = $btn.closest('form');
+            $form.find('input.v2-submitter-hidden').remove();
+            if ($btn.attr('name')) {
+                $('<input>', {
+                    type: 'hidden',
+                    class: 'v2-submitter-hidden',
+                    name: $btn.attr('name'),
+                    value: $btn.val() || '1'
+                }).appendTo($form);
+            }
+            setTimeout(function() {
+                $form.find('input.v2-submitter-hidden').remove();
+            }, 2600);
+        });
+
         // Activate the first available tab automatically
         const $firstTab = $('.laporan-tab-btn').first();
         if ($firstTab.length) {

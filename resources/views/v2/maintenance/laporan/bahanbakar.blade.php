@@ -165,23 +165,40 @@
             // Interactive temporary spinner (timeout 2.5s because target=_blank)
             const $btnSubmit = $form.find('#btnCetakBahanBakar');
             const $btnExport = $form.find('#btnExportBahanBakar');
+            const isExport = $(document.activeElement).is('#btnExportBahanBakar');
             const originalSubmitHtml = $btnSubmit.html();
             const originalExportHtml = $btnExport.html();
+
+            $form.find('input.v2-submitter-hidden').remove();
+            if (isExport) {
+                $('<input>', {
+                    type: 'hidden',
+                    class: 'v2-submitter-hidden',
+                    name: 'exportButton',
+                    value: $btnExport.val() || '1'
+                }).appendTo($form);
+            }
 
             $btnSubmit.prop('disabled', true).addClass('opacity-75 pointer-events-none');
             $btnExport.prop('disabled', true).addClass('opacity-75 pointer-events-none');
 
-            $btnSubmit.html(`
+            const spinnerSvg = `
                 <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <span>Mencetak...</span>
-            `);
+            `;
+
+            if (isExport) {
+                $btnExport.html(`${spinnerSvg}<span>Mengexport...</span>`);
+            } else {
+                $btnSubmit.html(`${spinnerSvg}<span>Mencetak...</span>`);
+            }
 
             setTimeout(function() {
                 $btnSubmit.prop('disabled', false).removeClass('opacity-75 pointer-events-none').html(originalSubmitHtml);
                 $btnExport.prop('disabled', false).removeClass('opacity-75 pointer-events-none').html(originalExportHtml);
+                $form.find('input.v2-submitter-hidden').remove();
                 if (typeof lucide !== 'undefined') {
                     lucide.createIcons();
                 }
