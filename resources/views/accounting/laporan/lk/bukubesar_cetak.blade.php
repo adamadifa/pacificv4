@@ -33,7 +33,9 @@
                     @if (!empty($is_lazyload))
                         <!-- Baris akan dimuat bertahap via AJAX -->
                     @else
-                        @include('accounting.laporan.lk.bukubesar_row_akun', ['bukubesar' => $bukubesar])
+                        @foreach ($bukubesar->groupBy('kode_akun') as $rowsAkun)
+                            @include('accounting.laporan.lk.bukubesar_row_akun', ['bukubesar' => $rowsAkun])
+                        @endforeach
                     @endif
                 </tbody>
             </table>
