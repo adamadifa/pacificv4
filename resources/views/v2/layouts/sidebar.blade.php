@@ -572,10 +572,11 @@
                         'pembayarantransfer.index', 'pembayarangiro.index', 'setorangiro.index',
                         'setoranpusat.index', 'ajuantransfer.index', 'kaskecil.index',
                         'sakaskecil.index', 'klaimkaskecil.index', 'ledger.index',
-                        'saledger.index', 'mutasibank.index', 'pjp.index', 'kasbon.index',
+                        'saledger.index', 'mutasibank.index', 'mutasikeuangan.index', 'pjp.index', 'kasbon.index',
                         'pembayarankasbon.index', 'piutangkaryawan.index', 'piutangekskaryawan.index',
                         'kontrabonpembelian.index', 'coa.index', 'coacabang.index',
-                        'costratio.index', 'jurnalumum.index', 'hpp.index', 'hargawalahpp.index'
+                        'costratio.index', 'jurnalumum.index', 'hpp.index', 'hargawalahpp.index',
+                        'keu.mutasikeuangan'
                     ]);
             @endphp
             @if ($hasFinance)
