@@ -976,7 +976,7 @@ class PembelianController extends Controller
             ], 404);
         }
 
-        $baseUrl = env('SYNC_API_MP_BASE_URL');
+        $baseUrl = config('services.sync_api.mp_base_url');
         if (empty($baseUrl)) {
             return response()->json([
                 'success' => false,
@@ -1027,7 +1027,7 @@ class PembelianController extends Controller
             ], 404);
         }
 
-        $baseUrl = env('SYNC_API_MP_BASE_URL');
+        $baseUrl = config('services.sync_api.mp_base_url');
         if (empty($baseUrl)) {
             return response()->json([
                 'success' => false,

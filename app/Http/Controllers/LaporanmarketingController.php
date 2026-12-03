@@ -9715,7 +9715,7 @@ class LaporanmarketingController extends Controller
             $penjualan = Penjualan::findOrFail($request->no_faktur);
 
             // Ambil base URL dari .env
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
 
             if (empty($baseUrl)) {
                 return response()->json([
@@ -10043,7 +10043,7 @@ class LaporanmarketingController extends Controller
 
             $fakturs = $query->get();
 
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
             if (empty($baseUrl)) {
                 return response()->json(['success' => false, 'message' => 'SYNC_API_BASE_URL not configured'], 500);
             }
@@ -10361,7 +10361,7 @@ class LaporanmarketingController extends Controller
         ]);
 
         try {
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
             $fakturs = $request->no_faktur;
 
             $batchData = [];

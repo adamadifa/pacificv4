@@ -35,6 +35,12 @@ return [
         'url' => rtrim(env('WA_GATEWAY_URL', 'https://wa.portalmp.com'), '/'),
         'api_key' => env('WA_GATEWAY_API_KEY', 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn'),
         'sender' => env('WA_GATEWAY_SENDER', '6289670444321'),
+        'webhook_secret' => env('WA_WEBHOOK_SECRET'),
+    ],
+
+    'sync_api' => [
+        'base_url' => env('SYNC_API_BASE_URL'),
+        'mp_base_url' => env('SYNC_API_MP_BASE_URL'),
     ],
 
 ];

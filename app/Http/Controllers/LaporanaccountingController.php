@@ -2337,7 +2337,7 @@ class LaporanaccountingController extends Controller
             $jurnalumum = Jurnalumum::findOrFail($request->kode_ju);
             //dd($jurnalumum->kode_peruntukan);
             // Ambil base URL dari .env
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
 
             if (empty($baseUrl)) {
                 return response()->json([
@@ -2502,7 +2502,7 @@ class LaporanaccountingController extends Controller
 
         $jurnalumumList = $query->get();
 
-        $baseUrl = env('SYNC_API_BASE_URL');
+        $baseUrl = config('services.sync_api.base_url');
         if (empty($baseUrl)) {
             return response()->json([
                 'success' => false,
@@ -2767,7 +2767,7 @@ class LaporanaccountingController extends Controller
         }
 
         $costratioList = $query->get();
-        $baseUrl = rtrim(env('SYNC_API_BASE_URL'), '/');
+        $baseUrl = rtrim(config('services.sync_api.base_url'), '/');
 
         if (empty($baseUrl)) {
             return response()->json([
@@ -2967,7 +2967,7 @@ class LaporanaccountingController extends Controller
         $sampai = $request->sampai;
         $kode_cabang = $request->kode_cabang;
 
-        $baseUrl = rtrim(env('SYNC_API_BASE_URL'), '/');
+        $baseUrl = rtrim(config('services.sync_api.base_url'), '/');
 
         if (empty($baseUrl)) {
             return response()->json([

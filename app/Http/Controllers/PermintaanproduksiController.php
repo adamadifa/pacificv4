@@ -144,7 +144,7 @@ class PermintaanproduksiController extends Controller
             ->first();
 
         if (empty($pp)) {
-            if (env('VIEW_THEME', 'v1') === 'v2') {
+            if (config('view.theme', 'v1') === 'v2') {
                 $bulan = $request->bulan;
                 $tahun = $request->tahun;
                 return view('produksi.permintaanproduksi.getrealisasi', compact('pp', 'bulan', 'tahun'));

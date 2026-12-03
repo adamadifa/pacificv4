@@ -18,6 +18,8 @@ return [
         resource_path('views'),
     ])),
 
+    'theme' => env('VIEW_THEME', 'v1'),
+
     /*
     |--------------------------------------------------------------------------
     | Compiled View Path

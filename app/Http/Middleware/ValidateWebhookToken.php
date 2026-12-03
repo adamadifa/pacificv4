@@ -16,7 +16,7 @@ class ValidateWebhookToken
     public function handle(Request $request, Closure $next): Response
     {
         $token = $request->header('X-Webhook-Token');
-        $secret = env('WA_WEBHOOK_SECRET');
+        $secret = config('services.wa_gateway.webhook_secret');
 
         if (empty($secret) || $token !== $secret) {
             \Illuminate\Support\Facades\Log::warning('Webhook Token Mismatch. Received: ' . ($token ?? 'NULL') . ' expected: ' . ($secret ?? 'NULL'));

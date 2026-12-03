@@ -2280,7 +2280,7 @@ class LaporankeuanganController extends Controller
             $kaskecil = Kaskecil::findOrFail($request->id);
 
             // Ambil base URL dari .env
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
 
             if (empty($baseUrl)) {
                 return response()->json([
@@ -2454,7 +2454,7 @@ class LaporankeuanganController extends Controller
 
         $ledgerList = $query->get();
 
-        $baseUrl = env('SYNC_API_BASE_URL');
+        $baseUrl = config('services.sync_api.base_url');
         if (empty($baseUrl)) {
             return response()->json(['success' => false, 'message' => 'SYNC_API_BASE_URL not configured'], 500);
         }
@@ -2609,7 +2609,7 @@ class LaporankeuanganController extends Controller
 
         $kaskecilList = $query->get();
 
-        $baseUrl = env('SYNC_API_BASE_URL');
+        $baseUrl = config('services.sync_api.base_url');
         if (empty($baseUrl)) {
             return response()->json(['success' => false, 'message' => 'SYNC_API_BASE_URL not configured'], 500);
         }
@@ -2735,7 +2735,7 @@ class LaporankeuanganController extends Controller
 
         try {
             $sumberType = $request->sumber_type;
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
 
             if (empty($baseUrl)) {
                 return response()->json([
@@ -3223,7 +3223,7 @@ class LaporankeuanganController extends Controller
             $ledger = Ledger::findOrFail($request->no_bukti);
 
             // Ambil base URL dari .env
-            $baseUrl = env('SYNC_API_BASE_URL');
+            $baseUrl = config('services.sync_api.base_url');
 
             if (empty($baseUrl)) {
                 return response()->json([
