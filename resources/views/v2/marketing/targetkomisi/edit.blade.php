@@ -266,7 +266,7 @@
             }).appendTo($form);
 
             // Strip names from other raw inputs to avoid max_input_vars limit
-            $form.find("input").not("[name='target_data'], [name='_token'], [name='_method'], [name='agreement']").removeAttr("name");
+            $form.find("input").not("[name='target_data'], [name='_token'], [name='_method'], [name='agreement'], [name='kode_cabang'], [name='bulan'], [name='tahun']").removeAttr("name");
 
             // Anti Double Submit
             $btnSimpan.prop('disabled', true).addClass('opacity-75 cursor-not-allowed pointer-events-none');
