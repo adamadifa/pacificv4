@@ -20,6 +20,17 @@
         max-width: 260px !important;
     }
 
+    @media (min-width: 1024px) {
+        #layout-menu-v2.sidebar-collapsed {
+            width: 0 !important;
+            min-width: 0 !important;
+            max-width: 0 !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            box-shadow: none !important;
+        }
+    }
+
     /* User Profile Card from V1 with Rotating Glow */
     .user-profile-sidebar-v2 {
         display: flex !important;
@@ -370,6 +381,11 @@
                 <span class="font-bold text-base tracking-widest text-white block truncate" style="letter-spacing: 1.5px">PORTAL</span>
             </a>
 
+            <!-- Desktop Collapse Button -->
+            <button id="collapseDesktopSidebarBtn" type="button" title="Sembunyikan Sidebar" class="hidden lg:inline-flex items-center justify-center text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">
+                <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+            </button>
+
             <!-- Mobile Close Button -->
             <button id="closeMobileSidebarBtn" type="button" class="lg:hidden text-white/60 hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
                 <i class="ti ti-x text-lg"></i>
@@ -506,101 +522,27 @@
 
 
             <!-- 4. SECTION: PRODUKSI & LOGISTIK -->
-            @php
-                $hasProduksiLogistik = 
-                    auth()->user()->hasAnyPermission($produksi_permission ?? []) ||
-                    auth()->user()->hasAnyPermission($gudang_bahan_permission ?? []) ||
-                    auth()->user()->hasAnyPermission($gudang_logistik_permission ?? []) ||
-                    auth()->user()->hasAnyPermission($gudang_jadi_permission ?? []) ||
-                    auth()->user()->hasAnyPermission($gudang_cabang_permission ?? []) ||
-                    auth()->user()->hasAnyPermission(['barangmasukmtc.index', 'barangkeluarmtc.index', 'mtc.bahanbakar']);
-            @endphp
-            @if ($hasProduksiLogistik)
-                @include('layouts.sidebar.produksi')
-                @include('layouts.sidebar.gudang_bahan')
-                @include('layouts.sidebar.gudang_logistik')
-                @include('layouts.sidebar.gudang_jadi')
-                @include('layouts.sidebar.gudang_cabang')
-                @include('layouts.sidebar.maintenance')
-            @endif
-
+            @include('layouts.sidebar.produksi')
+            @include('layouts.sidebar.gudang_bahan')
+            @include('layouts.sidebar.gudang_logistik')
+            @include('layouts.sidebar.gudang_jadi')
+            @include('layouts.sidebar.gudang_cabang')
+            @include('layouts.sidebar.maintenance')
 
             <!-- 5. SECTION: MARKETING & PENJUALAN -->
-            @php
-                $hasMarketing = 
-                    auth()->user()->hasAnyPermission([
-                        'omancabang.index', 'oman.index', 'permintaankiriman.index',
-                        'targetkomisi.index', 'penjualan.index', 'retur.index', 'pengirimandriver.index', 'fpb.index',
-                        'ajuanlimit.index', 'sapiutang.index', 'sapiutangsales.index', 'movefaktur.index',
-                        'trackingtruck.index'
-                    ]) ||
-                    auth()->user()->hasAnyPermission([
-                        'worksheetom.oman', 'worksheetom.komisisalesman', 'worksheetom.insentifom',
-                        'worksheetom.komisidriverhelper', 'worksheetom.costratio', 'worksheetom.visitpelanggan',
-                        'worksheetom.monitoringretur', 'worksheetom.monitoringprogram', 'worksheetom.kebutuhancabang',
-                        'worksheetom.produkexpired', 'worksheetom.evaluasisharing', 'worksheetom.bbm',
-                        'worksheetom.ratiobs', 'worksheetom.dokumenopname', 'ajuanprogramikatan.index',
-                        'pencairanprogramikt.index', 'pencairanprogram.index', 'ajuankumulatif.index',
-                        'programikatan2026.index', 'programmarketing.index'
-                    ]);
-            @endphp
-            @if ($hasMarketing)
-                @include('layouts.sidebar.marketing')
-                @include('layouts.sidebar.worksheetom')
-            @endif
-
+            @include('layouts.sidebar.marketing')
+            @include('layouts.sidebar.worksheetom')
 
             <!-- 6. SECTION: PEMBELIAN -->
-            @php
-                $hasPembelian = auth()->user()->hasAnyPermission([
-                    'pembelian.index', 'pembelian.jatuhtempo', 'jurnalkoreksi.index',
-                    'kontrabonpmb.index', 'po.index', 'bpbpembelian.index',
-                    'pb.pembelian', 'pb.rekapsupplier', 'pb.rekappembelian',
-                    'pb.kartuhutang', 'pb.auh', 'pb.bahankemasan',
-                    'pb.jurnalkoreksi', 'pb.rekapakun', 'pb.rekapkontrabon'
-                ]);
-            @endphp
-            @if ($hasPembelian)
-                @include('layouts.sidebar.pembelian')
-            @endif
-
+            @include('layouts.sidebar.pembelian')
 
             <!-- 7. SECTION: KEUANGAN & AKUNTANSI -->
-            @php
-                $hasFinance = 
-                    auth()->user()->hasAnyPermission([
-                        'pembayarantransfer.index', 'pembayarangiro.index', 'setorangiro.index',
-                        'setoranpusat.index', 'ajuantransfer.index', 'kaskecil.index',
-                        'sakaskecil.index', 'klaimkaskecil.index', 'ledger.index',
-                        'saledger.index', 'mutasibank.index', 'mutasikeuangan.index', 'pjp.index', 'kasbon.index',
-                        'pembayarankasbon.index', 'piutangkaryawan.index', 'piutangekskaryawan.index',
-                        'kontrabonpembelian.index', 'coa.index', 'coacabang.index',
-                        'costratio.index', 'jurnalumum.index', 'hpp.index', 'hargawalahpp.index',
-                        'keu.mutasikeuangan'
-                    ]);
-            @endphp
-            @if ($hasFinance)
-                @include('layouts.sidebar.keuangan')
-                @include('layouts.sidebar.accounting')
-            @endif
-
+            @include('layouts.sidebar.keuangan')
+            @include('layouts.sidebar.accounting')
 
             <!-- 8. SECTION: SDM & GENERAL AFFAIR -->
-            @php
-                $hasHrdGa = 
-                    auth()->user()->hasAnyPermission([
-                        'kontrakkerja.index', 'suratperingatan.index', 'jasamasakerja.index', 'kb.index',
-                        'penilaiankaryawan.index', 'jadwalshift.index', 'harilibur.index', 'lembur.index',
-                        'izinabsen.index', 'izincuti.index', 'izinsakit.index', 'izinpulang.index',
-                        'izinkoreksi.index', 'izindinas.index', 'izinterlambat.index', 'presensi.index',
-                        'slipgaji.index', 'penyupah.index', 'resign.index',
-                        'mutasikendaraan.index', 'servicekendaraan.index', 'badstokga.index'
-                    ]);
-            @endphp
-            @if ($hasHrdGa)
-                @include('layouts.sidebar.hrd')
-                @include('layouts.sidebar.generalaffair')
-            @endif
+            @include('layouts.sidebar.hrd')
+            @include('layouts.sidebar.generalaffair')
 
 
             <!-- 9. SECTION: PENGATURAN & SISTEM -->
@@ -766,6 +708,18 @@
 
 </aside>
 
+<!-- Restore Desktop Sidebar Collapse State Immediately (No Flicker) -->
+<script>
+    (function() {
+        try {
+            var sidebar = document.getElementById('layout-menu-v2');
+            if (sidebar && localStorage.getItem('v2_sidebar_collapsed') === '1') {
+                sidebar.classList.add('sidebar-collapsed');
+            }
+        } catch (e) {}
+    })();
+</script>
+
 <!-- Click Handler for Submenu Accordion & Sidebar Scroll Position Restoration -->
 <script>
     (function() {
@@ -837,6 +791,43 @@
             scrollSidebarToActive();
             requestAnimationFrame(scrollSidebarToActive);
             setTimeout(scrollSidebarToActive, 100);
+
+            // Desktop Sidebar Collapse / Uncollapse
+            const sidebarEl = document.getElementById('layout-menu-v2');
+            const toggleNavBtn = document.getElementById('toggleDesktopSidebarBtn');
+            const collapseHeaderBtn = document.getElementById('collapseDesktopSidebarBtn');
+
+            function syncDesktopSidebarUI() {
+                if (!sidebarEl) return;
+                const isCollapsed = sidebarEl.classList.contains('sidebar-collapsed');
+                if (toggleNavBtn) {
+                    toggleNavBtn.setAttribute('title', isCollapsed ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar');
+                    toggleNavBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+                    const iconOpen = toggleNavBtn.querySelector('[data-sidebar-icon="open"]');
+                    const iconClose = toggleNavBtn.querySelector('[data-sidebar-icon="close"]');
+                    if (iconOpen && iconClose) {
+                        iconOpen.classList.toggle('hidden', !isCollapsed);
+                        iconClose.classList.toggle('hidden', isCollapsed);
+                    }
+                }
+            }
+
+            function toggleDesktopSidebar() {
+                if (!sidebarEl) return;
+                const isCollapsed = sidebarEl.classList.toggle('sidebar-collapsed');
+                try {
+                    localStorage.setItem('v2_sidebar_collapsed', isCollapsed ? '1' : '0');
+                } catch (e) {}
+                syncDesktopSidebarUI();
+            }
+
+            if (toggleNavBtn) {
+                toggleNavBtn.addEventListener('click', toggleDesktopSidebar);
+            }
+            if (collapseHeaderBtn) {
+                collapseHeaderBtn.addEventListener('click', toggleDesktopSidebar);
+            }
+            syncDesktopSidebarUI();
         });
     })();
 </script>

@@ -30,6 +30,12 @@
             <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
 
+        <!-- Desktop Sidebar Collapse / Uncollapse Toggle -->
+        <button id="toggleDesktopSidebarBtn" type="button" title="Sembunyikan Sidebar" aria-expanded="true" class="hidden lg:inline-flex items-center justify-center p-2 rounded-lg text-slate-500 hover:text-[#284c9a] dark:text-slate-400 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="panel-left-close" data-sidebar-icon="close" class="w-4 h-4"></i>
+            <i data-lucide="panel-left-open" data-sidebar-icon="open" class="w-4 h-4 hidden"></i>
+        </button>
+
         <!-- Navigasi / Titlepage -->
         <div class="min-w-0 flex items-center gap-2">
             <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
