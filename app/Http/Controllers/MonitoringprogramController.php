@@ -431,6 +431,46 @@ class MonitoringprogramController extends Controller
         return view('worksheetom.monitoringprogram.getdetailsimpanan', $data);
     }
 
+    public function getdetailvoucher($kode_pelanggan)
+    {
+        $kode_pelanggan = Crypt::decrypt($kode_pelanggan);
+
+        $pelanggan = Pelanggan::where('kode_pelanggan', $kode_pelanggan)->first();
+
+        $perolehanvoucher = Detailpencairan::select(
+            'marketing_program_pencairan.kode_pencairan',
+            'marketing_program_pencairan.tanggal',
+            'marketing_program_pencairan.bulan',
+            'marketing_program_pencairan.tahun',
+            'marketing_program_pencairan.kode_program',
+            DB::raw('(diskon_kumulatif - diskon_reguler) as total_reward')
+        )
+            ->join('marketing_program_pencairan', 'marketing_program_pencairan_detail.kode_pencairan', '=', 'marketing_program_pencairan.kode_pencairan')
+            ->where('marketing_program_pencairan_detail.kode_pelanggan', $kode_pelanggan)
+            ->where('marketing_program_pencairan.status', 1)
+            ->where('metode_pembayaran', 'VC')
+            ->orderBy('marketing_program_pencairan.tanggal', 'desc')
+            ->get();
+
+        $pemakaianvoucher = Historibayarpenjualan::select(
+            'marketing_penjualan_historibayar.no_bukti',
+            'marketing_penjualan_historibayar.tanggal',
+            'marketing_penjualan.no_faktur',
+            'marketing_penjualan_historibayar.jumlah'
+        )
+            ->join('marketing_penjualan', 'marketing_penjualan.no_faktur', '=', 'marketing_penjualan_historibayar.no_faktur')
+            ->where('marketing_penjualan.kode_pelanggan', $kode_pelanggan)
+            ->where('marketing_penjualan.status_batal', 0)
+            ->where('voucher', 1)
+            ->where('jenis_voucher', 2)
+            ->where('voucher_reward', 1)
+            ->where('marketing_penjualan_historibayar.tanggal', '>=', '2025-01-01')
+            ->orderBy('marketing_penjualan_historibayar.tanggal', 'desc')
+            ->get();
+
+        return view('v2.worksheetom.monitoringprogram.getdetailvoucher', compact('pelanggan', 'perolehanvoucher', 'pemakaianvoucher'));
+    }
+
     public function createpencairansimpanan($kode_pelanggan)
     {
         $kode_pelanggan = Crypt::decrypt($kode_pelanggan);

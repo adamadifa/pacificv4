@@ -62,7 +62,7 @@ class SendBroadcastTagihanJob implements ShouldQueue
             . "Terima kasih.";
 
         // Redirect ke nomor test 082220804021 untuk testing
-        $phone = '6282220804021';
+        $phone = '628122266840';
 
         $gatewayUrl = config('services.wa_gateway.url', 'https://wa.portalmp.com');
         $apiKey = config('services.wa_gateway.api_key', 'uxlLxWx36Q4KzaPlbFMCsuCRO7MvXn');
