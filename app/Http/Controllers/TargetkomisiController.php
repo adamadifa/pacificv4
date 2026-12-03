@@ -137,7 +137,11 @@ class TargetkomisiController extends Controller
         $cbg = new Cabang();
         $cabang = $cbg->getCabang();
         $data['cabang'] = $cabang;
-        $data['regional'] = Regional::orderBy('kode_regional')->get();
+        if (!$user->hasRole($roles_access_all_cabang) && !empty(auth()->user()->kode_regional) && auth()->user()->kode_regional != 'R00') {
+            $data['regional'] = Regional::where('kode_regional', auth()->user()->kode_regional)->orderBy('kode_regional')->get();
+        } else {
+            $data['regional'] = Regional::orderBy('kode_regional')->get();
+        }
         return view('marketing.targetkomisi.index', $data);
     }
 

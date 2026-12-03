@@ -62,9 +62,11 @@
                         </div>
                         <select name="kode_regional_search" id="kode_regional_search"
                             class="select2Koderegionalsearch select2-has-prefix w-full h-[34px] text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-                            <option value="">Semua Regional</option>
+                            @if ($user->hasRole(config('global.roles_access_all_cabang')) || empty($user->kode_regional) || $user->kode_regional == 'R00')
+                                <option value="">Semua Regional</option>
+                            @endif
                             @foreach ($regional as $r)
-                                <option value="{{ $r->kode_regional }}" {{ Request('kode_regional_search') == $r->kode_regional ? 'selected' : '' }}>
+                                <option value="{{ $r->kode_regional }}" {{ (Request('kode_regional_search') == $r->kode_regional || ($regional->count() === 1 && $r->kode_regional == $user->kode_regional)) ? 'selected' : '' }}>
                                     {{ $r->kode_regional }} - {{ textUpperCase($r->nama_regional) }}
                                 </option>
                             @endforeach
@@ -288,7 +290,10 @@
                                     
                                     <!-- 1. Tombol Approve / Cancel -->
                                     @can('targetkomisi.approve')
-                                        @if ($d->status_disposisi == '0' || $level_user == 'regional sales manager')
+                                        @if (
+                                            ($level_user != 'regional sales manager' && $d->status_disposisi == '0') ||
+                                            ($level_user == 'regional sales manager' && $d->role == 'regional sales manager' && $d->status == '0')
+                                        )
                                             <button type="button" class="btnApprove w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:hover:bg-blue-900 dark:text-blue-300 flex items-center justify-center transition cursor-pointer"
                                                 kode_target="{{ Crypt::encrypt($d->kode_target) }}" title="Proses Persetujuan">
                                                 <i data-lucide="send" class="w-3 h-3"></i>
@@ -321,7 +326,7 @@
                                         @if (
                                             ($d->id_pengirim == auth()->user()->id && !in_array($level_user, $roles_approve_targetkomisi)) ||
                                             $level_user == 'super admin' ||
-                                            $level_user == 'regional sales manager' ||
+                                            ($level_user == 'regional sales manager' && $d->role == 'regional sales manager' && $d->status == '0') ||
                                             (in_array($level_user, $roles_approve_targetkomisi) && $d->status_disposisi == '0') ||
                                             (in_array($level_user, $roles_approve_targetkomisi) && $d->id_pengirim == auth()->user()->id && $d->status_ajuan == '0')
                                         )

@@ -21,7 +21,6 @@
     <input type="hidden" name="sisa_piutang" id="sisa_piutang" value="{{ $piutang_faktur_lain ?? 0 }}">
     <input type="hidden" name="siklus_pembayaran" id="siklus_pembayaran" value="{{ $penjualan->siklus_pembayaran }}">
     <input type="hidden" name="max_kredit" id="max_kredit" value="{{ $penjualan->max_kredit }}">
-    <input type="hidden" name="status_pajak_faktur" id="status_pajak_faktur_input" value="{{ $penjualan->status_pajak_faktur }}">
 
     <!-- PAGE TITLE BAR -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -124,6 +123,16 @@
                             class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-brand-600 focus:ring-brand-500/20 cursor-pointer"
                             {{ $penjualan->status_sampel == '1' ? 'checked' : '' }}>
                         <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Status Sampel</span>
+                    </label>
+                </div>
+
+                <!-- Status Pajak Faktur -->
+                <div class="pt-0.5 flex items-center justify-between">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" name="status_pajak_faktur" id="status_pajak_faktur" value="1"
+                            class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-brand-600 focus:ring-brand-500/20 cursor-pointer"
+                            {{ $penjualan->status_pajak_faktur == '1' ? 'checked' : '' }}>
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Status Pajak Faktur</span>
                     </label>
                 </div>
 

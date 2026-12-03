@@ -179,6 +179,17 @@ class MonitoringreturController extends Controller
         $data['cabang'] = Cabang::where('kode_cabang', $kode_cabang)->first();
         $data['salesman'] = Salesman::where('kode_salesman', $request->kode_salesman)->first();
 
+        if ($request->has('exportButton')) {
+            $filename = 'Monitoring Retur';
+            if (!empty($request->dari) && !empty($request->sampai)) {
+                $filename .= ' ' . $request->dari . ' sd ' . $request->sampai;
+            }
+            return response()
+                ->view('worksheetom.monitoringretur.cetak', $data)
+                ->header('Content-Type', 'application/vnd-ms-excel')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+        }
+
         return view('worksheetom.monitoringretur.cetak', $data);
     }
 }

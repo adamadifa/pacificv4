@@ -6,6 +6,9 @@
 <form action="{{ route('targetkomisi.update', Crypt::encrypt($targetkomisi->kode_target)) }}" method="POST" id="formTargetkomisi" autocomplete="off" class="space-y-3.5">
     @method('PUT')
     @csrf
+    <input type="hidden" name="kode_cabang" value="{{ $targetkomisi->kode_cabang }}">
+    <input type="hidden" name="bulan" value="{{ $targetkomisi->bulan }}">
+    <input type="hidden" name="tahun" value="{{ $targetkomisi->tahun }}">
 
     <!-- SECTION 1: EXECUTIVE SUMMARY STRIP -->
     <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-3.5 bg-slate-50/50 dark:bg-slate-900/40">

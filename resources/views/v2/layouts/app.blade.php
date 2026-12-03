@@ -2064,8 +2064,8 @@
                 $btn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none');
             };
 
-            // Global Submit Listener: Auto disable & show spinner on valid submit
-            $(document).on('submit', 'form:not(.deleteform, .no-auto-loading)', function(e) {
+            // Global Submit Listener: Auto disable & show spinner on valid submit (exclude deleteform, no-auto-loading, and target="_blank")
+            $(document).on('submit', 'form:not(.deleteform, .no-auto-loading, [target="_blank"])', function(e) {
                 if (!e.isDefaultPrevented()) {
                     const $submitBtn = $(this).find('button[type="submit"]:not([disabled])').first();
                     if ($submitBtn.length) {

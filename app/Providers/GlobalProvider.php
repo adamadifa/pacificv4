@@ -150,7 +150,11 @@ class GlobalProvider extends ServiceProvider
                     ]))->count();
                 });
 
-                $notifikasi_target = Disposisitargetkomisi::whereIn('id_penerima', $users_with_same_roles)->where('status', 0)->count();
+                $notifikasi_target = Disposisitargetkomisi::join('marketing_komisi_target', 'marketing_komisi_target_disposisi.kode_target', '=', 'marketing_komisi_target.kode_target')
+                    ->where('marketing_komisi_target_disposisi.id_penerima', $user_id)
+                    ->where('marketing_komisi_target_disposisi.status', 0)
+                    ->where('marketing_komisi_target.status', 0)
+                    ->count();
                 $notifikasi_pengajuan_marketing = $notifikasi_limitkredit + $notifikasi_ajuanfaktur;
                 $notifikasi_komisi = $notifikasi_target;
                 $notifikasi_marketing = $notifikasi_pengajuan_marketing + $notifikasi_komisi;
