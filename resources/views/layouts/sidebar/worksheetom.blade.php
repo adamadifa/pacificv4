@@ -117,7 +117,7 @@
             @endcan
 
             @can('worksheetom.visitpelanggan')
-                <li class="menu-item {{ request()->is('visitpelanggan') ? 'active' : '' }}">
+                <li class="menu-item {{ request()->is(['worksheetom/visitpelanggan', 'worksheetom/visitpelanggan/*']) ? 'active' : '' }}">
                     <a href="{{ route('worksheetom.visitpelanggan') }}" class="menu-link">
                         <i class="menu-icon tf-icons ti ti-box"></i>
                         <div>Validasi Faktur</div>

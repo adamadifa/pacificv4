@@ -21,9 +21,56 @@ class KontrabonpembelianController extends Controller
 {
     public function index(Request $request)
     {
-        $kb = new Kontrabonpembelian();
-        $kontrabon = $kb->getKontrabonpembelian(request: $request)->paginate(15);
-        $kontrabon->appends(request()->all());
+        $start_date = config('global.start_date');
+        $end_date = config('global.end_date');
+
+        // TAHAP 1: Ambil 15 no_kontrabon saja dari tabel pembelian_kontrabon
+        $baseQuery = DB::table('pembelian_kontrabon')
+            ->select('pembelian_kontrabon.no_kontrabon');
+
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('pembelian_kontrabon.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('pembelian_kontrabon.tanggal', [$start_date, $end_date]);
+        }
+
+        if (!empty($request->kode_supplier_search)) {
+            $baseQuery->where('pembelian_kontrabon.kode_supplier', $request->kode_supplier_search);
+        }
+
+        if (!empty($request->kategori_search)) {
+            $baseQuery->where('pembelian_kontrabon.kategori', $request->kategori_search);
+        }
+
+        if (!empty($request->status_search)) {
+            $baseQuery->leftJoin('pembelian_historibayar', 'pembelian_kontrabon.no_kontrabon', '=', 'pembelian_historibayar.no_kontrabon');
+            if ($request->status_search == 'SP') {
+                $baseQuery->whereNotNull('pembelian_historibayar.tanggal');
+            } else {
+                $baseQuery->whereNull('pembelian_historibayar.tanggal');
+            }
+        }
+
+        $baseQuery->whereRaw('EXISTS (SELECT 1 FROM pembelian_kontrabon_detail pkd WHERE pkd.no_kontrabon = pembelian_kontrabon.no_kontrabon HAVING SUM(pkd.jumlah) != 0)');
+
+        $kontrabon = $baseQuery
+            ->orderBy('pembelian_kontrabon.tanggal', 'desc')
+            ->paginate(15)
+            ->appends(request()->all());
+
+        // TAHAP 2: Jalankan getKontrabonpembelian HANYA untuk 15 no_kontrabon pada halaman aktif
+        $pageIds = $kontrabon->getCollection()->pluck('no_kontrabon')->toArray();
+        if (!empty($pageIds)) {
+            $kb = new Kontrabonpembelian();
+            $rows = $kb->getKontrabonpembelian(request: $request)
+                ->whereIn('pembelian_kontrabon.no_kontrabon', $pageIds)
+                ->get()
+                ->keyBy('no_kontrabon');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $kontrabon->setCollection($ordered);
+        }
+
         $data['kontrabon'] = $kontrabon;
         $data['supplier'] = Supplier::orderBy('nama_supplier')->get();
         if (request()->is('kontrabonpembelian')) {

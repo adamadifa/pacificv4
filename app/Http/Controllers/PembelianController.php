@@ -35,9 +35,77 @@ class PembelianController extends Controller
             }
         }
 
-        $pmb = new Pembelian();
-        $pembelian = $pmb->getPembelian(request: $request)->paginate(15);
-        $pembelian->appends(request()->all());
+        $start_date = config('global.start_date');
+        $end_date = config('global.end_date');
+        $user = \App\Models\User::findorfail(auth()->user()->id);
+
+        // TAHAP 1: Ambil 15 no_bukti saja dari tabel pembelian (pakai index tanggal)
+        $baseQuery = DB::table('pembelian')->select('pembelian.no_bukti');
+
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('pembelian.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('pembelian.tanggal', [$start_date, $end_date]);
+        }
+
+        if (!empty($request->jatuhtempo_dari) && !empty($request->jatuhtempo_sampai)) {
+            $baseQuery->whereBetween('pembelian.jatuh_tempo', [$request->jatuhtempo_dari, $request->jatuhtempo_sampai]);
+        }
+
+        if (!empty($request->no_bukti_search)) {
+            $baseQuery->where('pembelian.no_bukti', $request->no_bukti_search);
+        }
+
+        if (!empty($request->kode_asal_pengajuan_search)) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', $request->kode_asal_pengajuan_search);
+        }
+
+        if (!empty($request->kode_supplier_search)) {
+            $baseQuery->where('pembelian.kode_supplier', $request->kode_supplier_search);
+        }
+
+        if ($request->has('ppn_search')) {
+            $ppn = $request->ppn_search;
+            if ($ppn === '0' || $ppn == '1') {
+                $baseQuery->where('pembelian.ppn', $ppn);
+            }
+        }
+
+        if (!empty($request->jenis_transaksi_search)) {
+            $baseQuery->where('pembelian.jenis_transaksi', $request->jenis_transaksi_search);
+        }
+
+        if ($user->hasRole(['admin gudang logistik'])) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', 'GDL');
+        }
+
+        if ($user->hasRole(['admin maintenance'])) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', 'GAF');
+            $baseQuery->whereIn('pembelian.no_bukti', function ($q) {
+                $q->select('no_bukti')->from('pembelian_detail')->where('kode_akun', '1-1505');
+            });
+            $baseQuery->where('pembelian.tanggal', '>', '2021-02-01');
+        }
+
+        $pembelian = $baseQuery
+            ->orderBy('pembelian.tanggal', 'desc')
+            ->orderBy('pembelian.no_bukti', 'desc')
+            ->paginate(15)
+            ->appends(request()->all());
+
+        // TAHAP 2: Jalankan getPembelian (4 agregasi subquery) HANYA untuk 15 no_bukti pada halaman aktif
+        $pageIds = $pembelian->getCollection()->pluck('no_bukti')->toArray();
+        if (!empty($pageIds)) {
+            $pmb = new Pembelian();
+            $rows = $pmb->getPembelian(request: $request)
+                ->whereIn('pembelian.no_bukti', $pageIds)
+                ->get()
+                ->keyBy('no_bukti');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $pembelian->setCollection($ordered);
+        }
+
         $data['pembelian'] = $pembelian;
 
         $data['asal_ajuan'] = config('pembelian.list_asal_pengajuan');
@@ -677,9 +745,77 @@ class PembelianController extends Controller
             }
         }
 
-        $pmb = new Pembelian();
-        $pembelian = $pmb->getPembelian(request: $request)->paginate(15);
-        $pembelian->appends(request()->all());
+        $start_date = config('global.start_date');
+        $end_date = config('global.end_date');
+        $user = \App\Models\User::findorfail(auth()->user()->id);
+
+        // TAHAP 1: Ambil 15 no_bukti saja dari tabel pembelian (pakai index tanggal)
+        $baseQuery = DB::table('pembelian')->select('pembelian.no_bukti');
+
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('pembelian.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('pembelian.tanggal', [$start_date, $end_date]);
+        }
+
+        if (!empty($request->jatuhtempo_dari) && !empty($request->jatuhtempo_sampai)) {
+            $baseQuery->whereBetween('pembelian.jatuh_tempo', [$request->jatuhtempo_dari, $request->jatuhtempo_sampai]);
+        }
+
+        if (!empty($request->no_bukti_search)) {
+            $baseQuery->where('pembelian.no_bukti', $request->no_bukti_search);
+        }
+
+        if (!empty($request->kode_asal_pengajuan_search)) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', $request->kode_asal_pengajuan_search);
+        }
+
+        if (!empty($request->kode_supplier_search)) {
+            $baseQuery->where('pembelian.kode_supplier', $request->kode_supplier_search);
+        }
+
+        if ($request->has('ppn_search')) {
+            $ppn = $request->ppn_search;
+            if ($ppn === '0' || $ppn == '1') {
+                $baseQuery->where('pembelian.ppn', $ppn);
+            }
+        }
+
+        if (!empty($request->jenis_transaksi_search)) {
+            $baseQuery->where('pembelian.jenis_transaksi', $request->jenis_transaksi_search);
+        }
+
+        if ($user->hasRole(['admin gudang logistik'])) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', 'GDL');
+        }
+
+        if ($user->hasRole(['admin maintenance'])) {
+            $baseQuery->where('pembelian.kode_asal_pengajuan', 'GAF');
+            $baseQuery->whereIn('pembelian.no_bukti', function ($q) {
+                $q->select('no_bukti')->from('pembelian_detail')->where('kode_akun', '1-1505');
+            });
+            $baseQuery->where('pembelian.tanggal', '>', '2021-02-01');
+        }
+
+        $pembelian = $baseQuery
+            ->orderBy('pembelian.tanggal', 'desc')
+            ->orderBy('pembelian.no_bukti', 'desc')
+            ->paginate(15)
+            ->appends(request()->all());
+
+        // TAHAP 2: Jalankan getPembelian (4 agregasi subquery) HANYA untuk 15 no_bukti pada halaman aktif
+        $pageIds = $pembelian->getCollection()->pluck('no_bukti')->toArray();
+        if (!empty($pageIds)) {
+            $pmb = new Pembelian();
+            $rows = $pmb->getPembelian(request: $request)
+                ->whereIn('pembelian.no_bukti', $pageIds)
+                ->get()
+                ->keyBy('no_bukti');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $pembelian->setCollection($ordered);
+        }
+
         $data['pembelian'] = $pembelian;
 
         $data['asal_ajuan'] = config('pembelian.list_asal_pengajuan');

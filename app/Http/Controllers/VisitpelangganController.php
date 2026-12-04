@@ -31,84 +31,139 @@ class VisitpelangganController extends Controller
         $data['cabang'] = $cbg->getCabang();
 
 
-        $query = Visitpelanggan::query();
-        $query->select(
-            'worksheetom_visitpelanggan.*',
-            'nama_pelanggan',
-            'nama_salesman',
-            'salesman.kode_cabang',
-            'marketing_penjualan.tanggal as tanggal_faktur',
-            'marketing_penjualan.jenis_transaksi',
-            'marketing_penjualan.potongan',
-            'marketing_penjualan.potongan_istimewa',
-            DB::raw('(SELECT SUM(subtotal) FROM marketing_penjualan_detail WHERE no_faktur = marketing_penjualan.no_faktur) - potongan - potongan_istimewa - penyesuaian + ppn as total_netto'),
-        );
-        $query->join('marketing_penjualan', 'worksheetom_visitpelanggan.no_faktur', '=', 'marketing_penjualan.no_faktur');
-        $query->leftJoin(
-            DB::raw("(
-                SELECT
-                    marketing_penjualan.no_faktur,
-                    IF( salesbaru IS NULL, marketing_penjualan.kode_salesman, salesbaru ) AS kode_salesman_baru,
-                    IF( cabangbaru IS NULL, salesman.kode_cabang, cabangbaru ) AS kode_cabang_baru
-                FROM
-                    marketing_penjualan
-                INNER JOIN salesman ON marketing_penjualan.kode_salesman = salesman.kode_salesman
-                LEFT JOIN (
-                SELECT
-                    no_faktur,
-                    marketing_penjualan_movefaktur.kode_salesman_baru AS salesbaru,
-                    salesman.kode_cabang AS cabangbaru
-                FROM
-                    marketing_penjualan_movefaktur
-                    INNER JOIN salesman ON marketing_penjualan_movefaktur.kode_salesman_baru = salesman.kode_salesman
-                WHERE id IN (SELECT MAX(id) as id FROM marketing_penjualan_movefaktur GROUP BY no_faktur)
-                ) movefaktur ON ( marketing_penjualan.no_faktur = movefaktur.no_faktur)
-            ) pindahfaktur"),
-            function ($join) {
-                $join->on('marketing_penjualan.no_faktur', '=', 'pindahfaktur.no_faktur');
+        $tanggal_column = $request->berdasarkan_tanggal == 'tanggal_faktur' ? 'marketing_penjualan.tanggal' : 'worksheetom_visitpelanggan.tanggal';
+
+        // TAHAP 1: Ambil 15 kode_visit saja tanpa memindai 850rb+ baris marketing_penjualan di subquery pindahfaktur
+        $baseQuery = DB::table('worksheetom_visitpelanggan')
+            ->select('worksheetom_visitpelanggan.kode_visit');
+
+        $needsPenjualan = $request->berdasarkan_tanggal == 'tanggal_faktur'
+            || !empty($request->no_faktur_search)
+            || !empty($request->kode_pelanggan_search)
+            || !empty($request->nama_pelanggan_search)
+            || !$user->hasRole($roles_access_all_cabang)
+            || !empty($request->kode_cabang_search)
+            || !empty($request->kode_salesman_search);
+
+        if ($needsPenjualan) {
+            $baseQuery->join('marketing_penjualan', 'worksheetom_visitpelanggan.no_faktur', '=', 'marketing_penjualan.no_faktur');
+        }
+
+        $needsPindahFaktur = !$user->hasRole($roles_access_all_cabang)
+            || !empty($request->kode_cabang_search)
+            || !empty($request->kode_salesman_search);
+
+        if ($needsPindahFaktur) {
+            $baseQuery->leftJoin(
+                DB::raw("(
+                    SELECT
+                        mp.no_faktur,
+                        IF(mf.salesbaru IS NULL, mp.kode_salesman, mf.salesbaru) AS kode_salesman_baru,
+                        IF(mf.cabangbaru IS NULL, s.kode_cabang, mf.cabangbaru) AS kode_cabang_baru
+                    FROM marketing_penjualan mp
+                    INNER JOIN salesman s ON mp.kode_salesman = s.kode_salesman
+                    LEFT JOIN (
+                        SELECT
+                            no_faktur,
+                            kode_salesman_baru AS salesbaru,
+                            s2.kode_cabang AS cabangbaru
+                        FROM marketing_penjualan_movefaktur
+                        INNER JOIN salesman s2 ON marketing_penjualan_movefaktur.kode_salesman_baru = s2.kode_salesman
+                        WHERE id IN (SELECT MAX(id) FROM marketing_penjualan_movefaktur GROUP BY no_faktur)
+                    ) mf ON mp.no_faktur = mf.no_faktur
+                ) pindahfaktur"),
+                fn($join) => $join->on('marketing_penjualan.no_faktur', '=', 'pindahfaktur.no_faktur')
+            );
+            $baseQuery->join('salesman', 'pindahfaktur.kode_salesman_baru', '=', 'salesman.kode_salesman');
+
+            if (!$user->hasRole($roles_access_all_cabang)) {
+                if ($user->hasRole('regional sales manager')) {
+                    $baseQuery->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang')
+                        ->where('cabang.kode_regional', auth()->user()->kode_regional);
+                } else {
+                    $baseQuery->where('kode_cabang_baru', auth()->user()->kode_cabang);
+                }
             }
-        );
-        $query->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan');
-        $query->join('salesman', 'pindahfaktur.kode_salesman_baru', '=', 'salesman.kode_salesman');
-        $query->orderBy('worksheetom_visitpelanggan.tanggal', 'desc');
-        if (!$user->hasRole($roles_access_all_cabang)) {
-            if ($user->hasRole('regional sales manager')) {
-                $query->where('cabang.kode_regional', auth()->user()->kode_regional);
-            } else {
-                $query->where('kode_cabang_baru', auth()->user()->kode_cabang);
+
+            if (!empty($request->kode_cabang_search)) {
+                $baseQuery->where('kode_cabang_baru', $request->kode_cabang_search);
+            }
+
+            if (!empty($request->kode_salesman_search)) {
+                $baseQuery->where('kode_salesman_baru', $request->kode_salesman_search);
             }
         }
 
-        $tanggal_column = $request->berdasarkan_tanggal == 'tanggal_faktur' ? 'marketing_penjualan.tanggal' : 'worksheetom_visitpelanggan.tanggal';
-
         if (!empty($request->dari) && !empty($request->sampai)) {
-            $query->whereBetween($tanggal_column, [$request->dari, $request->sampai]);
+            $baseQuery->whereBetween($tanggal_column, [$request->dari, $request->sampai]);
         } else {
-            $query->whereBetween($tanggal_column, [$start_date, $end_date]);
+            $baseQuery->whereBetween($tanggal_column, [$start_date, $end_date]);
         }
 
         if (!empty($request->no_faktur_search)) {
-            $query->where('marketing_penjualan.no_faktur', $request->no_faktur_search);
-        }
-
-        if (!empty($request->kode_cabang_search)) {
-            $query->where('kode_cabang_baru', $request->kode_cabang_search);
-        }
-
-        if (!empty($request->kode_salesman_search)) {
-            $query->where('kode_salesman_baru', $request->kode_salesman_search);
+            $baseQuery->where('marketing_penjualan.no_faktur', $request->no_faktur_search);
         }
 
         if (!empty($request->kode_pelanggan_search)) {
-            $query->where('marketing_penjualan.kode_pelanggan', $request->kode_pelanggan_search);
+            $baseQuery->where('marketing_penjualan.kode_pelanggan', $request->kode_pelanggan_search);
         }
-
 
         if (!empty($request->nama_pelanggan_search)) {
-            $query->where('nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
+            $baseQuery->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+                ->where('pelanggan.nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
         }
-        $visit = $query->paginate(15);
-        $visit->appends($request->all());
+
+        $visit = $baseQuery
+            ->orderBy('worksheetom_visitpelanggan.tanggal', 'desc')
+            ->paginate(15)
+            ->appends($request->all());
+
+        // TAHAP 2: Ambil detail lengkap + pindahfaktur HANYA untuk 15 kode_visit pada halaman aktif
+        $pageIds = $visit->getCollection()->pluck('kode_visit')->toArray();
+        if (!empty($pageIds)) {
+            $rows = Visitpelanggan::select(
+                'worksheetom_visitpelanggan.*',
+                'nama_pelanggan',
+                'nama_salesman',
+                'salesman.kode_cabang',
+                'marketing_penjualan.tanggal as tanggal_faktur',
+                'marketing_penjualan.jenis_transaksi',
+                'marketing_penjualan.potongan',
+                'marketing_penjualan.potongan_istimewa',
+                DB::raw('(SELECT SUM(subtotal) FROM marketing_penjualan_detail WHERE no_faktur = marketing_penjualan.no_faktur) - potongan - potongan_istimewa - penyesuaian + ppn as total_netto')
+            )
+                ->join('marketing_penjualan', 'worksheetom_visitpelanggan.no_faktur', '=', 'marketing_penjualan.no_faktur')
+                ->leftJoin(
+                    DB::raw("(
+                        SELECT
+                            marketing_penjualan.no_faktur,
+                            IF(salesbaru IS NULL, marketing_penjualan.kode_salesman, salesbaru) AS kode_salesman_baru,
+                            IF(cabangbaru IS NULL, salesman.kode_cabang, cabangbaru) AS kode_cabang_baru
+                        FROM marketing_penjualan
+                        INNER JOIN salesman ON marketing_penjualan.kode_salesman = salesman.kode_salesman
+                        LEFT JOIN (
+                            SELECT
+                                no_faktur,
+                                marketing_penjualan_movefaktur.kode_salesman_baru AS salesbaru,
+                                salesman.kode_cabang AS cabangbaru
+                            FROM marketing_penjualan_movefaktur
+                            INNER JOIN salesman ON marketing_penjualan_movefaktur.kode_salesman_baru = salesman.kode_salesman
+                            WHERE id IN (SELECT MAX(id) FROM marketing_penjualan_movefaktur GROUP BY no_faktur)
+                        ) movefaktur ON marketing_penjualan.no_faktur = movefaktur.no_faktur
+                        WHERE marketing_penjualan.no_faktur IN (SELECT no_faktur FROM worksheetom_visitpelanggan WHERE kode_visit IN (" . implode(',', array_map(fn($v) => DB::getPdo()->quote($v), $pageIds)) . "))
+                    ) pindahfaktur"),
+                    fn($join) => $join->on('marketing_penjualan.no_faktur', '=', 'pindahfaktur.no_faktur')
+                )
+                ->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+                ->join('salesman', 'pindahfaktur.kode_salesman_baru', '=', 'salesman.kode_salesman')
+                ->whereIn('worksheetom_visitpelanggan.kode_visit', $pageIds)
+                ->get()
+                ->keyBy('kode_visit');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $visit->setCollection($ordered);
+        }
+
         $data['visit'] = $visit;
 
         return view('worksheetom.visitpelanggan.index', $data);
