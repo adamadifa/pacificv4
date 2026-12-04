@@ -2324,10 +2324,12 @@ Route::middleware('auth')->group(function () {
     Route::controller(FpbController::class)->group(function () {
         Route::get('/fpb', 'index')->name('fpb.index')->can('fpb.index');
         Route::get('/fpb/create', 'create')->name('fpb.create')->can('fpb.create');
-        Route::get('/fpb/getbycabang', 'getbycabang')->name('fpb.getbycabang')->can('fpb.create');
-        Route::get('/fpb/getfaktur', 'getfaktur')->name('fpb.getfaktur')->can('fpb.create');
+        Route::get('/fpb/getbycabang', 'getbycabang')->name('fpb.getbycabang')->middleware('permission:fpb.create|fpb.edit');
+        Route::get('/fpb/getfaktur', 'getfaktur')->name('fpb.getfaktur')->middleware('permission:fpb.create|fpb.edit');
         Route::post('/fpb/store', 'store')->name('fpb.store')->can('fpb.store');
         Route::get('/fpb/{no_fpb}/show', 'show')->name('fpb.show')->can('fpb.index');
+        Route::get('/fpb/{no_fpb}/edit', 'edit')->name('fpb.edit')->can('fpb.edit');
+        Route::put('/fpb/{no_fpb}/update', 'update')->name('fpb.update')->can('fpb.update');
         Route::delete('/fpb/{no_fpb}/delete', 'destroy')->name('fpb.delete')->can('fpb.delete');
     });
 
@@ -2342,16 +2344,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/pengirimandriver/{no_pengiriman}/update', 'update')->name('pengirimandriver.update')->can('pengirimandriver.update');
         Route::get('/pengirimandriver/{no_pengiriman}/show', 'show')->name('pengirimandriver.show')->can('pengirimandriver.index');
         Route::delete('/pengirimandriver/{no_pengiriman}/delete', 'destroy')->name('pengirimandriver.delete')->can('pengirimandriver.delete');
-    });
-
-    Route::controller(FpbController::class)->group(function () {
-        Route::get('/fpb', 'index')->name('fpb.index')->can('fpb.index');
-        Route::get('/fpb/create', 'create')->name('fpb.create')->can('fpb.create');
-        Route::get('/fpb/getbycabang', 'getbycabang')->name('fpb.getbycabang')->can('fpb.create');
-        Route::get('/fpb/getfaktur', 'getfaktur')->name('fpb.getfaktur')->can('fpb.create');
-        Route::post('/fpb/store', 'store')->name('fpb.store')->can('fpb.store');
-        Route::get('/fpb/{no_fpb}/show', 'show')->name('fpb.show')->can('fpb.index');
-        Route::delete('/fpb/{no_fpb}/delete', 'destroy')->name('fpb.delete')->can('fpb.delete');
     });
 
     //SFA

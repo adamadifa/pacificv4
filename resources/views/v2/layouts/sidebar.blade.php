@@ -80,8 +80,8 @@
     .user-profile-sidebar-v2 .avatar-wrapper {
         position: relative;
         flex-shrink: 0;
-        width: 44px;
-        height: 44px;
+        width: 46px;
+        height: 46px;
     }
 
     .user-profile-sidebar-v2 .avatar {
@@ -89,7 +89,10 @@
         height: 100%;
         border-radius: 50%;
         padding: 2px;
-        border: 2px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.92);
+        border: 2px solid rgba(56, 189, 248, 0.45);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+        overflow: hidden;
     }
 
     .user-profile-sidebar-v2 .avatar img {
@@ -97,6 +100,7 @@
         height: 100%;
         object-fit: cover;
         border-radius: 50%;
+        display: block;
     }
 
     .user-profile-sidebar-v2 .status-indicator {
@@ -156,15 +160,18 @@
 
     .user-profile-sidebar-v2 .meta-item {
         font-size: 0.625rem;
-        background: rgba(255, 255, 255, 0.12);
-        color: rgba(255, 255, 255, 0.85);
-        padding: 1px 5px;
-        border-radius: 4px;
-        font-weight: 600;
+        line-height: 1.1;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: rgba(255, 255, 255, 0.9);
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-weight: 700;
         text-transform: uppercase;
-        margin-top: 2px;
-        display: inline-block;
-        width: fit-content;
+        letter-spacing: 0.03em;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
     }
 
     /* Menu Item & Hierarchy Styles */
@@ -392,35 +399,37 @@
             </button>
         </div>
 
-        <!-- User Profile Card from V1 -->
+        <!-- User Profile Card -->
         <div class="user-profile-sidebar-v2">
             <div class="avatar-wrapper">
-                <div class="avatar border-0">
-                    <img src="{{ $photo }}" alt="{{ $user->name ?? 'User' }}" onerror="this.src='{{ asset('assets/img/avatars/1.png') }}'" />
+                <div class="avatar">
+                    <img src="{{ asset('assets/img/mascot-makmur.gif') }}" alt="{{ $user->name ?? 'User' }}" />
                 </div>
                 <div class="status-indicator"></div>
             </div>
             <div class="user-info-text">
-                <div class="user-name">
-                    @php
-                        $nameParts = explode(' ', trim($user->name ?? 'User'));
-                        echo count($nameParts) > 1 ? $nameParts[0] . ' ' . $nameParts[1] : $nameParts[0];
-                    @endphp
+                <div class="flex items-center justify-between gap-1.5 min-w-0">
+                    <div class="user-name flex-1 min-w-0" title="{{ $user->name ?? 'User' }}">
+                        @php
+                            $nameParts = explode(' ', trim($user->name ?? 'User'));
+                            echo count($nameParts) > 1 ? $nameParts[0] . ' ' . $nameParts[1] : $nameParts[0];
+                        @endphp
+                    </div>
+                    @if(auth()->user()->kode_cabang || auth()->user()->kode_salesman)
+                        <div class="flex items-center gap-1 shrink-0">
+                            @if(auth()->user()->kode_cabang)
+                                <span class="meta-item">{{ auth()->user()->kode_cabang }}</span>
+                            @endif
+                            @if(auth()->user()->kode_salesman)
+                                <span class="meta-item">{{ auth()->user()->kode_salesman }}</span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
-                <div class="user-role-wrapper">
-                    <i class="ti ti-shield role-icon"></i>
+                <div class="user-role-wrapper mt-1">
+                    <i class="ti ti-shield role-icon shrink-0"></i>
                     <span class="user-role">{{ strtolower($level_user) }}</span>
                 </div>
-                @if(auth()->user()->kode_salesman || auth()->user()->kode_cabang)
-                    <div class="flex items-center gap-1">
-                        @if(auth()->user()->kode_salesman)
-                            <span class="meta-item">{{ auth()->user()->kode_salesman }}</span>
-                        @endif
-                        @if(auth()->user()->kode_cabang)
-                            <span class="meta-item">{{ auth()->user()->kode_cabang }}</span>
-                        @endif
-                    </div>
-                @endif
             </div>
         </div>
     </div>

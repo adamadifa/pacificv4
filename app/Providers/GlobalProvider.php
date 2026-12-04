@@ -822,11 +822,13 @@ class GlobalProvider extends ServiceProvider
                 'sagudangcabang.index',
             ]);
 
-            $users = User::select("*")
-                ->whereNotNull('last_seen')
-                ->where('last_seen', '>=', now()->subMinutes(5))
-                ->orderBy('last_seen', 'DESC')
-                ->get();
+            $users = config('view.theme', 'v1') === 'v2'
+                ? collect()
+                : User::select("*")
+                    ->whereNotNull('last_seen')
+                    ->where('last_seen', '>=', now()->subMinutes(5))
+                    ->orderBy('last_seen', 'DESC')
+                    ->get();
             $shareddata = [
                 'roles_show_cabang' => $roles_show_cabang,
                 'roles_show_cabang_pjp' => $roles_show_cabang_pjp,

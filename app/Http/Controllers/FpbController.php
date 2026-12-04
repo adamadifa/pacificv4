@@ -284,6 +284,163 @@ class FpbController extends Controller
         return view('v2.marketing.fpb.show', compact('fpb', 'fakturs', 'items'));
     }
 
+    public function edit($no_fpb)
+    {
+        $no_fpb = Crypt::decrypt($no_fpb);
+        $fpb = Fpb::with(['helpers'])->where('no_fpb', $no_fpb)->firstOrFail();
+
+        $userCabang = auth()->user()->kode_cabang;
+        $isPst = $userCabang === 'PST';
+
+        $cbg = new Cabang();
+        $cabang = $cbg->getCabang();
+
+        $activeCabang = $fpb->kode_cabang;
+
+        $salesman = Salesman::where('status_aktif_salesman', 1)
+            ->where('kode_cabang', $activeCabang)
+            ->orderBy('nama_salesman')
+            ->get();
+
+        $allDriverHelper = Driverhelper::where('kode_cabang', $activeCabang)
+            ->orderBy('nama_driver_helper')
+            ->get();
+
+        $drivers = $allDriverHelper->where('posisi', 'D');
+        $helpers = $allDriverHelper->where('posisi', 'H');
+        if ($drivers->isEmpty()) $drivers = $allDriverHelper;
+        if ($helpers->isEmpty()) $helpers = $allDriverHelper;
+
+        $kendaraan = Kendaraan::where('kode_cabang', $activeCabang)
+            ->where('status_aktif_kendaraan', 1)
+            ->orderBy('no_polisi')
+            ->get();
+
+        $produk = \App\Models\Produk::select('kode_produk', 'nama_produk')
+            ->where('status_aktif_produk', 1)
+            ->orderBy('urutan')
+            ->orderBy('kode_produk')
+            ->toBase()
+            ->get();
+
+        $selectedHelperCodes = $fpb->helpers->pluck('kode_driver_helper')->toArray();
+
+        $existingFakturRows = DB::table('marketing_fpb_faktur as ff')
+            ->join('marketing_penjualan as mp', 'ff.no_faktur', '=', 'mp.no_faktur')
+            ->join('pelanggan as p', 'mp.kode_pelanggan', '=', 'p.kode_pelanggan')
+            ->select('mp.no_faktur', 'mp.tanggal', 'mp.kode_pelanggan', 'p.nama_pelanggan', 'mp.jenis_transaksi')
+            ->where('ff.no_fpb', $no_fpb)
+            ->orderBy('mp.tanggal')
+            ->orderBy('mp.no_faktur')
+            ->get();
+
+        $noFakturList = $existingFakturRows->pluck('no_faktur')->toArray();
+        $details = !empty($noFakturList)
+            ? DB::table('marketing_penjualan_detail as d')
+                ->join('produk_harga as ph', 'd.kode_harga', '=', 'ph.kode_harga')
+                ->join('produk as pr', 'ph.kode_produk', '=', 'pr.kode_produk')
+                ->select(
+                    'd.no_faktur',
+                    'pr.kode_produk',
+                    'pr.nama_produk',
+                    DB::raw('SUM(d.jumlah / pr.isi_pcs_dus) as qty_dus')
+                )
+                ->whereIn('d.no_faktur', $noFakturList)
+                ->groupBy('d.no_faktur', 'pr.kode_produk', 'pr.nama_produk')
+                ->get()
+                ->groupBy('no_faktur')
+            : collect();
+
+        $existingFakturs = $existingFakturRows->map(function ($f) use ($details) {
+            return [
+                'no_faktur' => $f->no_faktur,
+                'tanggal' => DateToIndo($f->tanggal),
+                'kode_pelanggan' => $f->kode_pelanggan,
+                'nama_pelanggan' => strtoupper($f->nama_pelanggan),
+                'jenis_transaksi' => $f->jenis_transaksi == 'T' ? 'TUNAI' : 'KREDIT',
+                'items' => ($details->get($f->no_faktur) ?? collect())->values(),
+            ];
+        })->values();
+
+        return view('v2.marketing.fpb.edit', compact(
+            'fpb',
+            'cabang',
+            'salesman',
+            'drivers',
+            'helpers',
+            'kendaraan',
+            'produk',
+            'isPst',
+            'userCabang',
+            'selectedHelperCodes',
+            'existingFakturs'
+        ));
+    }
+
+    public function update(Request $request, $no_fpb)
+    {
+        $no_fpb = Crypt::decrypt($no_fpb);
+        $fpb = Fpb::where('no_fpb', $no_fpb)->firstOrFail();
+        $isPst = auth()->user()->kode_cabang === 'PST';
+
+        $rules = [
+            'tanggal' => 'required|date',
+            'kode_salesman' => 'required|exists:salesman,kode_salesman',
+            'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
+            'kode_kendaraan' => 'nullable|exists:kendaraan,kode_kendaraan',
+            'kode_helper' => 'nullable|array',
+            'no_faktur' => 'required|array|min:1',
+        ];
+        if ($isPst) {
+            $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
+        }
+        $request->validate($rules);
+
+        DB::beginTransaction();
+        try {
+            $kode_cabang = $isPst ? $request->kode_cabang : $fpb->kode_cabang;
+
+            $fpb->update([
+                'tanggal' => $request->tanggal,
+                'kode_cabang' => $kode_cabang,
+                'kode_salesman' => $request->kode_salesman,
+                'area_rute' => $request->area_rute,
+                'kode_driver' => $request->kode_driver,
+                'kode_kendaraan' => $request->kode_kendaraan ?: null,
+                'catatan' => $request->catatan,
+            ]);
+
+            FpbHelper::where('no_fpb', $no_fpb)->delete();
+            if (!empty($request->kode_helper) && is_array($request->kode_helper)) {
+                foreach (array_unique($request->kode_helper) as $kodeHelper) {
+                    if (!empty($kodeHelper)) {
+                        FpbHelper::create([
+                            'no_fpb' => $no_fpb,
+                            'kode_driver_helper' => $kodeHelper,
+                            'posisi' => 'H',
+                        ]);
+                    }
+                }
+            }
+
+            FpbFaktur::where('no_fpb', $no_fpb)->delete();
+            foreach (array_unique($request->no_faktur) as $noFaktur) {
+                if (!empty($noFaktur)) {
+                    FpbFaktur::create([
+                        'no_fpb' => $no_fpb,
+                        'no_faktur' => $noFaktur,
+                    ]);
+                }
+            }
+
+            DB::commit();
+            return Redirect::route('fpb.index')->with(messageSuccess('Data FPB Berhasil Diperbarui'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return Redirect::back()->withInput()->with(messageError($e->getMessage()));
+        }
+    }
+
     public function destroy($no_fpb)
     {
         $no_fpb = Crypt::decrypt($no_fpb);

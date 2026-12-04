@@ -147,6 +147,13 @@
                                         title="Detail FPB">
                                         <i data-lucide="eye" class="w-3 h-3"></i>
                                     </a>
+                                    @can('fpb.edit')
+                                        <a href="{{ route('fpb.edit', Crypt::encrypt($d->no_fpb)) }}"
+                                            class="w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 hover:bg-amber-100 flex items-center justify-center transition"
+                                            title="Edit FPB">
+                                            <i data-lucide="edit" class="w-3 h-3"></i>
+                                        </a>
+                                    @endcan
                                     @can('fpb.delete')
                                         <form action="{{ route('fpb.delete', Crypt::encrypt($d->no_fpb)) }}" method="POST"
                                             class="inline-flex m-0 p-0 deleteform">

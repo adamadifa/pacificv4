@@ -51,7 +51,7 @@
         <!-- Left: Avatar + Identity + Subtitle -->
         <div class="flex items-center gap-3.5 min-w-0">
             <div class="relative shrink-0">
-                <img src="{{ $photo }}" alt="{{ $user->name ?? 'User' }}" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover ring-2 ring-brand-500/20 dark:ring-brand-400/20 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-sm" onerror="this.src='{{ asset('assets/img/avatars/1.png') }}'">
+                <img src="{{ asset('assets/img/mascot-makmur.gif') }}" alt="{{ $user->name ?? 'User' }}" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-white dark:bg-slate-800 ring-2 ring-brand-500/20 dark:ring-brand-400/20 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-sm">
                 <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" title="Online"></span>
             </div>
             <div class="min-w-0">
