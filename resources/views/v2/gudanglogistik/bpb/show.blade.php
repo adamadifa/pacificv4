@@ -130,6 +130,12 @@
     </div>
 
     <!-- 3. DETAIL BARANG PERMINTAAN TABEL (STANDAR DUA BARIS THEAD V2) -->
+    @php
+        $pendingDetail = collect($detail)->filter(function ($d) use ($diserahkanTotal) {
+            $sudah = $diserahkanTotal[$d->kode_barang] ?? 0;
+            return ($d->jumlah - $sudah) > 0;
+        })->values();
+    @endphp
     <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
         <div class="overflow-x-auto max-h-[350px]">
             <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
@@ -142,7 +148,7 @@
                                     <i data-lucide="boxes" class="w-4 h-4 text-blue-200"></i>
                                     <span class="text-xs font-bold uppercase tracking-wider text-white">Detail Barang Permintaan</span>
                                 </div>
-                                <span class="text-[11px] text-white/75 font-mono-num">{{ count($detail) }} Item Barang</span>
+                                <span class="text-[11px] text-white/75 font-mono-num">{{ $pendingDetail->count() }} Item Tersisa</span>
                             </div>
                         </th>
                     </tr>
@@ -163,7 +169,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
-                    @forelse ($detail as $d)
+                    @forelse ($pendingDetail as $d)
                         @php
                             $sudahDiserahkan = $diserahkanTotal[$d->kode_barang] ?? 0;
                             $sisa = $d->jumlah - $sudahDiserahkan;
@@ -203,10 +209,13 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ Auth::user()->id == '67' ? 10 : 9 }}" class="py-8 text-center text-slate-400">
-                                <div class="flex flex-col items-center justify-center gap-1">
-                                    <i data-lucide="check-circle" class="w-8 h-8 text-emerald-500"></i>
-                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Tidak ada rincian barang</span>
+                            <td colspan="{{ Auth::user()->id == '67' ? 10 : 9 }}" class="py-7 text-center text-slate-400">
+                                <div class="flex flex-col items-center justify-center gap-1.5">
+                                    <div class="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Semua Barang Sudah Diserahkan (100%)</span>
+                                    <span class="text-[11px] text-slate-400">Tidak ada sisa barang yang belum diserahkan pada BPB ini.</span>
                                 </div>
                             </td>
                         </tr>
@@ -251,100 +260,138 @@
 </form>
 
     <!-- 5. RIWAYAT SERAH TERIMA BPB -->
-    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs space-y-3.5 bg-white dark:bg-slate-900 p-4 sm:p-5">
-        <div class="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <i data-lucide="history" class="w-4 h-4 text-[#284c9a]"></i>
-            <h5 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Riwayat Serah Terima BPB</h5>
-        </div>
-
-    @forelse ($serahTerima as $s)
-        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden shadow-2xs">
-            <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                    <span class="font-bold font-mono-num text-[#284c9a] dark:text-blue-400">{{ $s->no_bukti }}</span>
-                    <span class="text-slate-300 dark:text-slate-700">|</span>
-                    <span class="text-slate-500 font-semibold">{{ DateToIndo($s->tanggal) }}</span>
-                </div>
-
-                <div>
-                    @if ($s->diterima == 0)
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                <i data-lucide="clock" class="w-3 h-3"></i>
-                                <span>Menunggu Konfirmasi</span>
-                            </span>
-                            <select class="terimaSurat h-7 px-2 text-[11px] font-bold rounded-lg border border-[#284c9a] bg-white text-[#284c9a] cursor-pointer"
-                                data-no_bukti="{{ $s->no_bukti }}">
-                                <option value="">-- Konfirmasi --</option>
-                                <option value="1" @selected($s->diterima == 1)>Terima</option>
-                            </select>
-                        </div>
-                    @else
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <i data-lucide="check-circle" class="w-3 h-3"></i>
-                            <span>Sudah Diterima</span>
-                        </span>
-                    @endif
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px]">
-                        <tr>
-                            <th class="py-1.5 px-3 text-center w-10 font-bold">NO</th>
-                            <th class="py-1.5 px-3 text-center w-24 font-bold">KODE</th>
-                            <th class="py-1.5 px-3 font-bold">NAMA BARANG</th>
-                            <th class="py-1.5 px-3 text-right font-bold w-24">JUMLAH</th>
-                            <th class="py-1.5 px-3 text-center font-bold w-16">SATUAN</th>
-                            <th class="py-1.5 px-3 font-bold">KETERANGAN</th>
-                            @if ($s->diterima == 0)
-                                <th class="py-1.5 px-3 text-center font-bold w-14">AKSI</th>
+    @php
+        $hasPendingHistory = collect($serahTerima)->contains(fn($s) => $s->diterima == 0);
+        $historyColspan = $hasPendingHistory ? 7 : 6;
+    @endphp
+    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs bg-white dark:bg-slate-900">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+                <thead>
+                    <tr class="bg-[#284c9a] text-white">
+                        <th colspan="{{ $historyColspan }}" class="px-3.5 py-2 border-none">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="history" class="w-4 h-4 text-blue-200"></i>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-white">Riwayat Serah Terima BPB</span>
+                                </div>
+                                <span class="text-[11px] text-white/75 font-mono-num">
+                                    {{ count($serahTerima) }} Pengiriman
+                                </span>
+                            </div>
+                        </th>
+                    </tr>
+                    @if (count($serahTerima) > 0)
+                        <tr class="bg-[#1e3a78] text-white text-[11px] border-none">
+                            <th class="py-2 px-3 text-center w-10 font-bold uppercase tracking-wider text-white/90 border-none">NO</th>
+                            <th class="py-2 px-3 text-center w-24 font-bold uppercase tracking-wider text-white/90 border-none">KODE</th>
+                            <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-none">NAMA BARANG</th>
+                            <th class="py-2 px-3 text-right font-bold uppercase tracking-wider text-white/90 border-none w-24">JUMLAH</th>
+                            <th class="py-2 px-3 text-center font-bold uppercase tracking-wider text-white/90 border-none w-16">SATUAN</th>
+                            <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-none">KETERANGAN</th>
+                            @if ($hasPendingHistory)
+                                <th class="py-2 px-3 text-center font-bold uppercase tracking-wider text-white/90 border-none w-14">AKSI</th>
                             @endif
                         </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
-                        @foreach ($historyDetail[$s->no_bukti] ?? [] as $h)
-                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                    @endif
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
+                    @forelse ($serahTerima as $s)
+                        @php $itemsHistory = $historyDetail[$s->no_bukti] ?? []; @endphp
+                        <!-- Group Sub-Header Row -->
+                        <tr class="bg-slate-50/90 dark:bg-slate-800/50 border-t border-slate-200/80 dark:border-slate-700/80">
+                            <td colspan="{{ $historyColspan }}" class="px-3.5 py-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#284c9a] text-white font-mono-num font-bold text-[10px]">
+                                            {{ $loop->iteration }}
+                                        </span>
+                                        <span class="font-bold font-mono-num text-[#284c9a] dark:text-blue-400">{{ $s->no_bukti }}</span>
+                                        <span class="text-slate-300 dark:text-slate-600">&bull;</span>
+                                        <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium text-[11px]">
+                                            <i data-lucide="calendar" class="w-3 h-3"></i>
+                                            {{ DateToIndo($s->tanggal) }}
+                                        </span>
+                                        <span class="text-slate-300 dark:text-slate-600">&bull;</span>
+                                        <span class="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">{{ count($itemsHistory) }} item</span>
+                                    </div>
+
+                                    <div>
+                                        @if ($s->diterima == 0)
+                                            <div class="flex items-center gap-2">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                                                    <i data-lucide="clock" class="w-3 h-3"></i>
+                                                    <span>Menunggu Konfirmasi</span>
+                                                </span>
+                                                <select class="terimaSurat h-7 px-2 text-[11px] font-bold rounded-lg border border-[#284c9a] bg-white dark:bg-slate-900 text-[#284c9a] dark:text-blue-400 cursor-pointer"
+                                                    data-no_bukti="{{ $s->no_bukti }}">
+                                                    <option value="">-- Konfirmasi --</option>
+                                                    <option value="1" @selected($s->diterima == 1)>Terima</option>
+                                                </select>
+                                            </div>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                                                <i data-lucide="check-circle" class="w-3 h-3"></i>
+                                                <span>Sudah Diterima</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        @foreach ($itemsHistory as $h)
+                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
                                 <td class="py-1.5 px-3 text-center text-slate-400 font-mono-num">{{ $loop->iteration }}</td>
                                 <td class="py-1.5 px-3 text-center font-mono-num font-bold text-[#284c9a] dark:text-blue-400">{{ $h->kode_barang }}</td>
                                 <td class="py-1.5 px-3 font-medium text-slate-800 dark:text-slate-200">{{ strtoupper($h->nama_barang) }}</td>
-                                <td class="py-1 px-2 text-right">
-                                    <input type="text" class="editJumlah w-20 h-7 text-right text-xs font-bold font-mono-num rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 focus:ring-1 focus:ring-[#284c9a] focus:outline-hidden"
-                                        value="{{ $h->jumlah }}" data-no_bukti="{{ $h->no_bukti }}"
-                                        data-kode_barang="{{ $h->kode_barang }}"
-                                        {{ $s->diterima != 0 || $totalSisa <= 0 ? 'readonly' : '' }}>
+                                <td class="py-1.5 px-3 text-right">
+                                    @if ($s->diterima == 0 && $totalSisa > 0)
+                                        <input type="text" class="editJumlah w-20 h-7 text-right text-xs font-bold font-mono-num rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 focus:ring-1 focus:ring-[#284c9a] focus:outline-hidden"
+                                            value="{{ $h->jumlah }}" data-no_bukti="{{ $h->no_bukti }}"
+                                            data-kode_barang="{{ $h->kode_barang }}">
+                                    @else
+                                        <span class="font-mono-num font-bold text-emerald-600 dark:text-emerald-400">{{ $numFormat($h->jumlah) }}</span>
+                                    @endif
                                 </td>
-                                <td class="py-1.5 px-3 text-center text-slate-500 text-[11px]">{{ strtoupper($h->satuan ?? '') }}</td>
-                                <td class="py-1 px-2">
-                                    <input type="text" class="editKeterangan w-full h-7 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 focus:ring-1 focus:ring-[#284c9a] focus:outline-hidden"
-                                        value="{{ $h->keterangan }}" data-no_bukti="{{ $h->no_bukti }}"
-                                        data-kode_barang="{{ $h->kode_barang }}" placeholder="Keterangan..."
-                                        {{ $s->diterima != 0 ? 'readonly' : '' }}>
+                                <td class="py-1.5 px-3 text-center text-slate-500 dark:text-slate-400 text-[11px] font-semibold">{{ strtoupper($h->satuan ?? '') }}</td>
+                                <td class="py-1.5 px-3">
+                                    @if ($s->diterima == 0)
+                                        <input type="text" class="editKeterangan w-full h-7 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 focus:ring-1 focus:ring-[#284c9a] focus:outline-hidden"
+                                            value="{{ $h->keterangan }}" data-no_bukti="{{ $h->no_bukti }}"
+                                            data-kode_barang="{{ $h->kode_barang }}" placeholder="Keterangan...">
+                                    @else
+                                        <span class="text-slate-600 dark:text-slate-300">{{ $h->keterangan ?: '-' }}</span>
+                                    @endif
                                 </td>
-                                @if ($s->diterima == 0)
+                                @if ($hasPendingHistory)
                                     <td class="py-1.5 px-3 text-center">
-                                        <button type="button" class="deleteHistoryBtn w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 inline-flex items-center justify-center transition shadow-2xs cursor-pointer border-0 p-0"
-                                            data-no_bukti="{{ $h->no_bukti }}"
-                                            data-kode_barang="{{ $h->kode_barang }}"
-                                            title="Hapus Serah Terima">
-                                            <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                        </button>
+                                        @if ($s->diterima == 0)
+                                            <button type="button" class="deleteHistoryBtn w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 inline-flex items-center justify-center transition shadow-2xs cursor-pointer border-0 p-0"
+                                                data-no_bukti="{{ $h->no_bukti }}"
+                                                data-kode_barang="{{ $h->kode_barang }}"
+                                                title="Hapus Serah Terima">
+                                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                            </button>
+                                        @endif
                                     </td>
                                 @endif
                             </tr>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $historyColspan }}" class="py-8 text-center text-slate-400">
+                                <div class="flex flex-col items-center justify-center gap-1">
+                                    <i data-lucide="history" class="w-7 h-7 text-slate-300 dark:text-slate-600"></i>
+                                    <p class="text-xs font-bold text-slate-600 dark:text-slate-400">Belum Ada Riwayat Serah Terima</p>
+                                    <p class="text-[11px] text-slate-400">Barang belum pernah diserahkan untuk pengajuan BPB ini.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @empty
-        <div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-center text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
-            <i data-lucide="history" class="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto mb-1.5"></i>
-            <p class="text-xs font-bold text-slate-600 dark:text-slate-400">Belum Ada Riwayat Serah Terima</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Barang belum pernah diserahkan untuk pengajuan BPB ini.</p>
-        </div>
-    @endforelse
     </div>
 </div>
 

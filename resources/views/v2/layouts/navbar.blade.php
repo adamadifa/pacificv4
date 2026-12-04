@@ -390,6 +390,90 @@
             </div>
         @endif
 
+        @role('super admin')
+            @php
+                $direkturUsers = \Illuminate\Support\Facades\Cache::remember('superadmin_direktur_last_active', 30, function () {
+                    return \App\Models\User::role('direktur')
+                        ->select('id', 'name', 'last_seen')
+                        ->orderByDesc('last_seen')
+                        ->get();
+                });
+                $latestDirektur = $direkturUsers->first();
+                $isDirekturOnline = $latestDirektur && (
+                    \Illuminate\Support\Facades\Cache::has('user-is-online-' . $latestDirektur->id)
+                    || ($latestDirektur->last_seen && \Carbon\Carbon::parse($latestDirektur->last_seen)->gte(now()->subMinutes(5)))
+                );
+                $direkturLastText = $latestDirektur && $latestDirektur->last_seen
+                    ? \Carbon\Carbon::parse($latestDirektur->last_seen)->diffForHumans()
+                    : 'Belum tercatat';
+            @endphp
+            <div class="relative hidden lg:block" x-data="{ openDirekturInfo: false }">
+                <button @click="openDirekturInfo = !openDirekturInfo" @click.outside="openDirekturInfo = false" type="button"
+                    title="Aktivitas Terakhir Role Direktur"
+                    class="inline-flex items-center gap-2 h-[34px] px-3 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition cursor-pointer">
+                    <span class="relative flex h-2 w-2 shrink-0">
+                        @if ($isDirekturOnline)
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        @else
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-slate-400"></span>
+                        @endif
+                    </span>
+                    <span class="font-bold text-slate-700 dark:text-slate-200">Direktur:</span>
+                    <span class="font-medium {{ $isDirekturOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400' }}">
+                        {{ $isDirekturOnline ? 'Online (' . $direkturLastText . ')' : $direkturLastText }}
+                    </span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400 transition-transform duration-150" :class="{ 'rotate-180': openDirekturInfo }"></i>
+                </button>
+
+                <div x-show="openDirekturInfo"
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0 scale-95 translate-y-1"
+                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 scale-95 translate-y-1"
+                     style="display: none;"
+                     class="absolute right-0 mt-2 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl z-50 overflow-hidden">
+                    <div class="px-3.5 py-2.5 bg-[#284c9a] text-white flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-200"></i>
+                            <span class="text-xs font-bold">Aktivitas Terakhir Direktur</span>
+                        </div>
+                    </div>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800/80 max-h-60 overflow-y-auto">
+                        @forelse ($direkturUsers as $dir)
+                            @php
+                                $dirOnline = \Illuminate\Support\Facades\Cache::has('user-is-online-' . $dir->id)
+                                    || ($dir->last_seen && \Carbon\Carbon::parse($dir->last_seen)->gte(now()->subMinutes(5)));
+                            @endphp
+                            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $dir->name }}</p>
+                                    <p class="text-[11px] {{ $dirOnline ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400' }}">
+                                        @if ($dir->last_seen)
+                                            {{ \Carbon\Carbon::parse($dir->last_seen)->diffForHumans() }}
+                                            ({{ \Carbon\Carbon::parse($dir->last_seen)->format('d/m H:i') }})
+                                        @else
+                                            Belum pernah aktif
+                                        @endif
+                                    </p>
+                                </div>
+                                <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $dirOnline ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $dirOnline ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                    {{ $dirOnline ? 'Online' : 'Offline' }}
+                                </span>
+                            </div>
+                        @empty
+                            <div class="px-3.5 py-5 text-center text-xs text-slate-400">
+                                Tidak ada user dengan role direktur.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        @endrole
+
         <div class="h-5 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
 
         <!-- 6. Theme Toggle Button (Light/Dark) -->
@@ -401,7 +485,7 @@
         <!-- 7. User Dropdown Menu using Alpine.js -->
         <div class="relative" x-data="{ open: false }">
             <button @click="open = !open" @click.outside="open = false" type="button" class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-1.5 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition select-none">
-                <img src="{{ $photo }}" alt="{{ $user->name ?? 'User' }}" class="w-8 h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-2xs" onerror="this.src='{{ asset('assets/img/avatars/1.png') }}'">
+                <img src="{{ asset('assets/img/mascot-makmur.gif') }}" alt="{{ $user->name ?? 'User' }}" class="w-8 h-8 rounded-xl object-cover bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <div class="hidden sm:block text-left min-w-0">
                     <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[120px]">{{ $user->name ?? 'Pengguna' }}</p>
                     <p class="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-semibold truncate">{{ $level_user }}</p>
