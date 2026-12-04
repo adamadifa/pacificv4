@@ -33,40 +33,62 @@ class DpbController extends Controller
             }
         }
 
-        $query = Dpb::query();
-        $query->select('no_dpb', 'tanggal_ambil', 'nama_salesman', 'nama_cabang', 'tujuan', 'no_polisi', 'tanggal_kembali');
-        $query->join('salesman', 'gudang_cabang_dpb.kode_salesman', '=', 'salesman.kode_salesman');
-        $query->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang');
-        $query->join('kendaraan', 'gudang_cabang_dpb.kode_kendaraan', '=', 'kendaraan.kode_kendaraan');
-        if (!empty($request->dari) && !empty($request->sampai)) {
-            $query->whereBetween('gudang_cabang_dpb.tanggal_ambil', [$request->dari, $request->sampai]);
-        } else {
-            $query->whereBetween('gudang_cabang_dpb.tanggal_ambil', [$start_date, $end_date]);
-        }
+        // TAHAP 1: Ambil 15 no_dpb saja memakai index idx_dpb_tgl_created (join salesman/cabang hanya jika dibutuhkan)
+        $baseQuery = DB::table('gudang_cabang_dpb')->select('gudang_cabang_dpb.no_dpb');
 
-        if (!empty($request->kode_cabang_search)) {
-            $query->where('cabang.kode_cabang', $request->kode_cabang_search);
-        }
+        $needsSalesmanJoin = !$user->hasRole($roles_access_all_cabang) || !empty($request->kode_cabang_search);
+        if ($needsSalesmanJoin) {
+            $baseQuery->join('salesman', 'gudang_cabang_dpb.kode_salesman', '=', 'salesman.kode_salesman')
+                ->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang');
 
-        if (!$user->hasRole($roles_access_all_cabang)) {
-            if ($user->hasRole('regional sales manager')) {
-                $query->where('cabang.kode_regional', auth()->user()->kode_regional);
-            } else {
-                $query->where('salesman.kode_cabang', auth()->user()->kode_cabang);
+            if (!empty($request->kode_cabang_search)) {
+                $baseQuery->where('cabang.kode_cabang', $request->kode_cabang_search);
+            }
+
+            if (!$user->hasRole($roles_access_all_cabang)) {
+                if ($user->hasRole('regional sales manager')) {
+                    $baseQuery->where('cabang.kode_regional', auth()->user()->kode_regional);
+                } else {
+                    $baseQuery->where('salesman.kode_cabang', auth()->user()->kode_cabang);
+                }
             }
         }
 
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('gudang_cabang_dpb.tanggal_ambil', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('gudang_cabang_dpb.tanggal_ambil', [$start_date, $end_date]);
+        }
+
         if (!empty($request->no_dpb_search)) {
-            $query->where('gudang_cabang_dpb.no_dpb', $request->no_dpb_search);
+            $baseQuery->where('gudang_cabang_dpb.no_dpb', $request->no_dpb_search);
         }
 
         if (!empty($request->kode_salesman_search)) {
-            $query->where('gudang_cabang_dpb.kode_salesman', $request->kode_salesman_search);
+            $baseQuery->where('gudang_cabang_dpb.kode_salesman', $request->kode_salesman_search);
         }
-        $query->orderBy('tanggal_ambil', 'desc');
-        $query->orderBy('gudang_cabang_dpb.created_at', 'desc');
-        $dpb = $query->paginate('15');
-        $dpb->appends(request()->all());
+
+        $dpb = $baseQuery
+            ->orderBy('gudang_cabang_dpb.tanggal_ambil', 'desc')
+            ->orderBy('gudang_cabang_dpb.created_at', 'desc')
+            ->simplePaginate(15)
+            ->appends(request()->all());
+
+        // TAHAP 2: Join detail salesman, cabang, kendaraan HANYA untuk 15 no_dpb pada halaman aktif
+        $pageIds = $dpb->getCollection()->pluck('no_dpb')->toArray();
+        if (!empty($pageIds)) {
+            $rows = Dpb::select('no_dpb', 'tanggal_ambil', 'nama_salesman', 'nama_cabang', 'tujuan', 'no_polisi', 'tanggal_kembali')
+                ->join('salesman', 'gudang_cabang_dpb.kode_salesman', '=', 'salesman.kode_salesman')
+                ->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang')
+                ->join('kendaraan', 'gudang_cabang_dpb.kode_kendaraan', '=', 'kendaraan.kode_kendaraan')
+                ->whereIn('gudang_cabang_dpb.no_dpb', $pageIds)
+                ->get()
+                ->keyBy('no_dpb');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $dpb->setCollection($ordered);
+        }
+
         $data['dpb'] = $dpb;
 
         $cbg = new Cabang();

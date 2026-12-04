@@ -128,7 +128,7 @@
                                     <span class="text-xs font-bold uppercase tracking-wider text-white">Daftar Rekening Payroll Karyawan</span>
                                 </div>
                                 <span class="text-[11px] font-semibold text-white/80 font-mono-num">
-                                    Total {{ method_exists($rekening, 'total') ? $rekening->total() : $rekening->count() }} Rekening
+                                    Total {{ method_exists($karyawan, 'total') ? $karyawan->total() : $karyawan->count() }} Rekening
                                 </span>
                             </div>
                         </th>

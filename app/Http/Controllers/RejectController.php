@@ -28,44 +28,62 @@ class RejectController extends Controller
         }
 
 
-        $query = Mutasigudangcabang::query();
-        $query->select(
-            'gudang_cabang_mutasi.no_mutasi',
-            'gudang_cabang_mutasi.no_surat_jalan',
-            'gudang_cabang_mutasi.tanggal',
-            'gudang_cabang_mutasi.kode_cabang',
-            'nama_cabang',
-            'keterangan',
-            'gudang_cabang_jenis_mutasi.jenis_mutasi'
-        );
-        $query->join('cabang', 'gudang_cabang_mutasi.kode_cabang', '=', 'cabang.kode_cabang');
-        $query->join('gudang_cabang_jenis_mutasi', 'gudang_cabang_mutasi.jenis_mutasi', '=', 'gudang_cabang_jenis_mutasi.kode_jenis_mutasi');
-        if (!empty($request->dari) && !empty($request->sampai)) {
-            $query->whereBetween('gudang_cabang_mutasi.tanggal', [$request->dari, $request->sampai]);
-        } else {
-            $query->whereBetween('gudang_cabang_mutasi.tanggal', [$start_date, $end_date]);
-        }
-
-        if (!empty($request->kode_cabang_search)) {
-            $query->where('gudang_cabang_mutasi.kode_cabang', $request->kode_cabang_search);
-        }
+        // TAHAP 1: Ambil 10 no_mutasi saja memakai index idx_gcm_tgl_created (join cabang hanya jika regional)
+        $baseQuery = DB::table('gudang_cabang_mutasi')->select('gudang_cabang_mutasi.no_mutasi');
 
         if (!$user->hasRole($roles_access_all_cabang)) {
             if ($user->hasRole('regional sales manager')) {
-                $query->where('cabang.kode_regional', auth()->user()->kode_regional);
+                $baseQuery->join('cabang', 'gudang_cabang_mutasi.kode_cabang', '=', 'cabang.kode_cabang')
+                    ->where('cabang.kode_regional', auth()->user()->kode_regional);
             } else {
-                $query->where('gudang_cabang_mutasi.kode_cabang', auth()->user()->kode_cabang);
+                $baseQuery->where('gudang_cabang_mutasi.kode_cabang', auth()->user()->kode_cabang);
             }
         }
 
-        if (!empty($request->jenis_mutasi_search)) {
-            $query->where('gudang_cabang_mutasi.jenis_mutasi', $request->jenis_mutasi_search);
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('gudang_cabang_mutasi.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('gudang_cabang_mutasi.tanggal', [$start_date, $end_date]);
         }
-        $query->whereIN('gudang_cabang_mutasi.jenis_mutasi', ['RG', 'RM', 'RP']);
-        $query->orderBy('gudang_cabang_mutasi.tanggal', 'desc');
-        $query->orderBy('gudang_cabang_mutasi.created_at', 'desc');
-        $reject = $query->paginate(10);
-        $reject->appends(request()->all());
+
+        if (!empty($request->kode_cabang_search)) {
+            $baseQuery->where('gudang_cabang_mutasi.kode_cabang', $request->kode_cabang_search);
+        }
+
+        if (!empty($request->jenis_mutasi_search)) {
+            $baseQuery->where('gudang_cabang_mutasi.jenis_mutasi', $request->jenis_mutasi_search);
+        }
+
+        $baseQuery->whereIn('gudang_cabang_mutasi.jenis_mutasi', ['RG', 'RM', 'RP']);
+
+        $reject = $baseQuery
+            ->orderBy('gudang_cabang_mutasi.tanggal', 'desc')
+            ->orderBy('gudang_cabang_mutasi.created_at', 'desc')
+            ->simplePaginate(10)
+            ->appends(request()->all());
+
+        // TAHAP 2: Join cabang & jenis mutasi HANYA untuk 10 no_mutasi di halaman aktif
+        $pageIds = $reject->getCollection()->pluck('no_mutasi')->toArray();
+        if (!empty($pageIds)) {
+            $rows = Mutasigudangcabang::select(
+                'gudang_cabang_mutasi.no_mutasi',
+                'gudang_cabang_mutasi.no_surat_jalan',
+                'gudang_cabang_mutasi.tanggal',
+                'gudang_cabang_mutasi.kode_cabang',
+                'nama_cabang',
+                'keterangan',
+                'gudang_cabang_jenis_mutasi.jenis_mutasi'
+            )
+                ->join('cabang', 'gudang_cabang_mutasi.kode_cabang', '=', 'cabang.kode_cabang')
+                ->join('gudang_cabang_jenis_mutasi', 'gudang_cabang_mutasi.jenis_mutasi', '=', 'gudang_cabang_jenis_mutasi.kode_jenis_mutasi')
+                ->whereIn('gudang_cabang_mutasi.no_mutasi', $pageIds)
+                ->get()
+                ->keyBy('no_mutasi');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $reject->setCollection($ordered);
+        }
+
         $data['reject'] = $reject;
 
         $cbg = new Cabang();

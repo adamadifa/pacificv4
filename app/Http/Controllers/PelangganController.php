@@ -31,72 +31,98 @@ class PelangganController extends Controller
 {
     public function index(Request $request)
     {
-
+        // Ambil data user yang sedang login beserta daftar role yang punya akses semua cabang
         $user = User::findorfail(auth()->user()->id);
         $roles_access_all_cabang = config('global.roles_access_all_cabang');
 
+        // TAHAP 1: Query ringan hanya mengambil kode_pelanggan (tanpa join 4 tabel dulu)
+        $baseQuery = DB::table('pelanggan')->select('pelanggan.kode_pelanggan');
 
-        $query = Pelanggan::query();
-        $query->select('pelanggan.*', 'wilayah.nama_wilayah', 'salesman.nama_salesman', 'cabang.nama_cabang', 'marketing_klasifikasi_outlet.klasifikasi');
-        $query->leftjoin('wilayah', 'pelanggan.kode_wilayah', '=', 'wilayah.kode_wilayah');
-        $query->join('salesman', 'pelanggan.kode_salesman', '=', 'salesman.kode_salesman');
-        $query->join('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang');
-        $query->leftJoin('marketing_klasifikasi_outlet', 'pelanggan.kode_klasifikasi', '=', 'marketing_klasifikasi_outlet.kode_klasifikasi');
+        // Batasi data sesuai hak akses cabang/regional user
         if (!$user->hasRole($roles_access_all_cabang)) {
             if ($user->hasRole('regional sales manager')) {
-                $query->where('cabang.kode_regional', auth()->user()->kode_regional);
+                // RSM hanya boleh melihat cabang di regionalnya
+                $baseQuery->join('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang')
+                    ->where('cabang.kode_regional', auth()->user()->kode_regional);
             } else {
-                $query->where('pelanggan.kode_cabang', auth()->user()->kode_cabang);
+                // User cabang hanya boleh melihat pelanggan di cabangnya
+                $baseQuery->where('pelanggan.kode_cabang', auth()->user()->kode_cabang);
             }
         }
 
+        // Filter opsional dari form pencarian
         if (!empty($request->kode_cabang)) {
-            $query->where('pelanggan.kode_cabang', $request->kode_cabang);
+            $baseQuery->where('pelanggan.kode_cabang', $request->kode_cabang);
         }
 
         if (!empty($request->kode_salesman)) {
-            $query->where('pelanggan.kode_salesman', $request->kode_salesman);
+            $baseQuery->where('pelanggan.kode_salesman', $request->kode_salesman);
         }
 
         if (!empty($request->kode_pelanggan)) {
-            $query->where('kode_pelanggan', $request->kode_pelanggan);
+            $baseQuery->where('pelanggan.kode_pelanggan', $request->kode_pelanggan);
         }
 
         if (!empty($request->nama_pelanggan)) {
-            $query->where('nama_pelanggan', 'like', '%' . $request->nama_pelanggan . '%');
+            $baseQuery->where('pelanggan.nama_pelanggan', 'like', '%' . $request->nama_pelanggan . '%');
         }
 
         if (!empty($request->dari) && !empty($request->sampai)) {
-            $query->whereBetween('pelanggan.tanggal_register', [$request->dari, $request->sampai]);
+            $baseQuery->whereBetween('pelanggan.tanggal_register', [$request->dari, $request->sampai]);
         }
 
         if (!empty($request->status)) {
             if ($request->status == 'aktif') {
-                $query->where('pelanggan.status_aktif_pelanggan', '1');
+                $baseQuery->where('pelanggan.status_aktif_pelanggan', '1');
             } elseif ($request->status == 'nonaktif') {
-                $query->where('pelanggan.status_aktif_pelanggan', '0');
+                $baseQuery->where('pelanggan.status_aktif_pelanggan', '0');
             }
         }
 
+        // Jika role salesman, batasi hanya pelanggan milik salesman tersebut
         if ($user->hasRole('salesman')) {
-            $query->where('pelanggan.kode_salesman', $user->kode_salesman);
+            $baseQuery->where('pelanggan.kode_salesman', $user->kode_salesman);
         }
-        $query->orderBy('tanggal_register', 'desc');
 
-        $pelanggan = $query->paginate('30');
-        $pelanggan->appends(request()->all());
+        // Urutkan memakai index idx_pelanggan_tgl_kode lalu paginasi 30 baris
+        $pelanggan = $baseQuery
+            ->orderBy('pelanggan.tanggal_register', 'desc')
+            ->orderBy('pelanggan.kode_pelanggan', 'desc')
+            ->paginate(30)
+            ->appends(request()->all());
 
-        $plg = new Pelanggan();
-        $jmlpelanggan = $plg->getJmlpelanggan($request);
-        $jmlpelangganaktif = $plg->getJmlpelanggan($request, 1);
-        $jmlpelanggannonaktif = $plg->getJmlpelanggan($request, 0);
+        // TAHAP 2: Ambil detail relasi (4 tabel) HANYA untuk 30 kode_pelanggan di halaman aktif
+        $pageIds = $pelanggan->getCollection()->pluck('kode_pelanggan')->toArray();
+        if (!empty($pageIds)) {
+            $rows = Pelanggan::select('pelanggan.*', 'wilayah.nama_wilayah', 'salesman.nama_salesman', 'cabang.nama_cabang', 'marketing_klasifikasi_outlet.klasifikasi')
+                ->leftJoin('wilayah', 'pelanggan.kode_wilayah', '=', 'wilayah.kode_wilayah')
+                ->join('salesman', 'pelanggan.kode_salesman', '=', 'salesman.kode_salesman')
+                ->join('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang')
+                ->leftJoin('marketing_klasifikasi_outlet', 'pelanggan.kode_klasifikasi', '=', 'marketing_klasifikasi_outlet.kode_klasifikasi')
+                ->whereIn('pelanggan.kode_pelanggan', $pageIds)
+                ->get()
+                ->keyBy('kode_pelanggan');
 
+            // Susun ulang hasil join agar urutannya persis sama dengan Tahap 1
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $pelanggan->setCollection($ordered);
+        }
 
-        $cbg = new Cabang();
-        $cabang = $cbg->getCabang();
+        // Untuk role salesman, langsung tampilkan view mobile SFA tanpa query statistik/cabang
         if ($user->hasRole('salesman')) {
             return view('sfa.pelanggan', compact('pelanggan'));
         }
+
+        // Hitung statistik total, aktif, dan nonaktif dalam 1 query agregasi
+        $plg = new Pelanggan();
+        $stat = $plg->getStatistikPelanggan($request);
+        $jmlpelanggan = (int) ($stat->total ?? 0);
+        $jmlpelangganaktif = (int) ($stat->aktif ?? 0);
+        $jmlpelanggannonaktif = (int) ($stat->nonaktif ?? 0);
+
+        // Ambil daftar cabang untuk dropdown filter
+        $cbg = new Cabang();
+        $cabang = $cbg->getCabang();
         return view('datamaster.pelanggan.index', compact(
             'pelanggan',
             'cabang',
@@ -1079,33 +1105,32 @@ class PelangganController extends Controller
     public function nonaktif()
     {
         $user = User::findorfail(auth()->user()->id);
-        $roles_access_all_cabang = config('global.roles_access_all_cabang');
-
-        $penjualanterakhir = Penjualan::query()
-            ->select('kode_pelanggan', DB::raw('MAX(tanggal) as tanggal'))
-            ->groupBy('kode_pelanggan');
-
         $hariini = date('Y-m-d');
+        $cutoff = now()->subDays(90)->toDateString();
 
+        // Filter pelanggan aktif pada cabang user dulu, baru cek transaksi terakhirnya
+        // (menghindari scan & GROUP BY seluruh 850rb+ baris marketing_penjualan)
         $pelanggan = Pelanggan::query()
             ->select(
                 'pelanggan.kode_pelanggan',
                 'pelanggan.nama_pelanggan',
-                'penjualanterakhir.tanggal',
-                DB::raw("DATEDIFF('$hariini', penjualanterakhir.tanggal) as jmlhari")
+                DB::raw('(SELECT MAX(mp.tanggal) FROM marketing_penjualan mp WHERE mp.kode_pelanggan = pelanggan.kode_pelanggan) as tanggal'),
+                DB::raw("DATEDIFF('$hariini', (SELECT MAX(mp.tanggal) FROM marketing_penjualan mp WHERE mp.kode_pelanggan = pelanggan.kode_pelanggan)) as jmlhari")
             )
-            ->leftJoinSub($penjualanterakhir, 'penjualanterakhir', function ($join) {
-                $join->on('pelanggan.kode_pelanggan', '=', 'penjualanterakhir.kode_pelanggan');
-            })
-            ->where(function ($query) {
-                $query->whereNotNull('penjualanterakhir.tanggal')
-                    ->Where('penjualanterakhir.tanggal', '<=', now()->subDays(90));
-            })
             ->where('pelanggan.status_aktif_pelanggan', 1)
             ->where('pelanggan.kode_cabang', $user->kode_cabang)
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('marketing_penjualan as mp1')
+                    ->whereColumn('mp1.kode_pelanggan', 'pelanggan.kode_pelanggan');
+            })
+            ->whereNotExists(function ($q) use ($cutoff) {
+                $q->select(DB::raw(1))
+                    ->from('marketing_penjualan as mp2')
+                    ->whereColumn('mp2.kode_pelanggan', 'pelanggan.kode_pelanggan')
+                    ->where('mp2.tanggal', '>', $cutoff);
+            })
             ->get();
-
-
 
         return view('datamaster.pelanggan.nonaktif', compact('pelanggan'));
     }

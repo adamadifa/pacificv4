@@ -305,3 +305,14 @@ Untuk menjaga konsistensi arsitektur header dan navigasi di seluruh halaman Vers
 
 
 
+## 14. Kompatibilitas Controller & Variabel antara V1 dan V2
+Karena seluruh controller di `pacificv4` melayani tampilan **V1** (`resources/views/...`) dan **V2** (`resources/views/v2/...`) secara bersamaan (bergantung pada `VIEW_THEME`):
+- **Preservasi Nama & Struktur Variabel View**:
+  - **DILARANG KERAS** menghapus, mengganti nama, atau mengubah struktur/tipe variabel yang dikirim ke view (`compact(...)` / `$data[...]`) jika variabel tersebut digunakan oleh view V1.
+  - Jika V2 membutuhkan data tambahan, tambahkan sebagai variabel atau properti baru secara aditif tanpa memutus kontrak variabel V1.
+- **Optimasi Query Tetap Menghasilkan Output Identik**:
+  - Setiap optimasi query (misal Two-Step / Deferred Join, penggabungan query statistik, atau perubahan `select`) **WAJIB** mempertahankan nama kolom, relasi, dan urutan data yang sama agar view V1 dan V2 tetap berjalan normal tanpa error `Undefined property` atau `Undefined variable`.
+- **Kompatibilitas Pagination & Method Collection**:
+  - Sebelum mengganti `paginate()` dengan `simplePaginate()` (atau mengubah bentuk data menjadi `Collection`), periksa view V1 dan V2 terkait terlebih dahulu untuk memastikan tidak ada pemanggilan method yang tidak tersedia (misalnya `->total()` pada `simplePaginate()`).
+- **Wajib Cek View V1 Saat Mengubah Controller**:
+  - Setiap kali mengubah logika, filter, validasi, atau data return di controller, cek juga template Blade V1 pasangannya agar tidak menimbulkan regresi saat `VIEW_THEME=v1` digunakan.
