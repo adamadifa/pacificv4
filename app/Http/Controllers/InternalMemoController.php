@@ -247,14 +247,19 @@ class InternalMemoController extends Controller
         if (!$memo)
             abort(404);
 
-        // validasi tujuan
-        $cekTujuan = DB::table('internal_memo_tujuan_dept')
-            ->where('internal_memo_id', $id)
-            ->where('kode_dept', $user->kode_dept)
-            ->exists();
+        $superUser = ['74', '1', '22', '29', '194', '20', '196'];
 
-        if (!$cekTujuan)
-            abort(403);
+        // validasi tujuan (kecuali superUser / super admin)
+        if (!in_array($user->id, $superUser) && !$user->hasRole('super admin')) {
+            $cekTujuan = DB::table('internal_memo_tujuan_dept')
+                ->where('internal_memo_id', $id)
+                ->where('kode_dept', $user->kode_dept)
+                ->exists();
+
+            if (!$cekTujuan) {
+                abort(403);
+            }
+        }
 
         // log baca
         // $cekBaca = DB::table('internal_memo_log_baca')

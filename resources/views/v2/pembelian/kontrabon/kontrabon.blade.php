@@ -372,7 +372,7 @@
     <div id="modalDetailPembelianBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
     <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto">
         <div id="modalDetailPembelianDialog"
-            class="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all duration-150">
+            class="relative w-full max-w-6xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all duration-150">
             <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800">
                 <div class="flex items-center gap-2">
                     <i data-lucide="shopping-cart" class="w-4 h-4 text-[#284c9a] dark:text-blue-400"></i>

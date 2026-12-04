@@ -516,9 +516,7 @@
             @endif
 
 
-            @if (auth()->user()->hasAnyPermission($datamaster_permission ?? []))
-                @include('layouts.sidebar.datamaster')
-            @endif
+            @include('layouts.sidebar.datamaster')
 
 
             <!-- 4. SECTION: PRODUKSI & LOGISTIK -->
@@ -546,17 +544,6 @@
 
 
             <!-- 9. SECTION: PENGATURAN & SISTEM -->
-            @php
-                $hasSettings = 
-                    auth()->user()->hasRole(['super admin', 'gm administrasi']) ||
-                    auth()->user()->hasAnyPermission([
-                        'kirimlhp.index', 'kirimlpc.index', 'tutuplaporan.index',
-                        'activitylog.index', 'push-subscriptions.index', 'backup.database',
-                        'ticket.index'
-                    ]);
-            @endphp
-            @if ($hasSettings)
-
                 <!-- Utilities -->
                 @if (auth()->user()->hasAnyPermission(['kirimlhp.index', 'kirimlpc.index', 'tutuplaporan.index', 'activitylog.index', 'push-subscriptions.index']) ||
                         auth()->user()->hasRole(['super admin', 'gm administrasi']))
@@ -690,7 +677,6 @@
                         </a>
                     </li>
                 @endif
-            @endif
 
         </ul>
     </div>

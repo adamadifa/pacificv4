@@ -414,7 +414,7 @@
 
         // Custom V2 Floating Autocomplete for No. DPB (no jQuery UI dependency)
         $('#dpbAutocompleteDropdown').remove();
-        const $dpbDropdown = $('<div id="dpbAutocompleteDropdown" class="fixed z-[99999] hidden max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs"></div>').appendTo('body');
+        const $dpbDropdown = $('<div id="dpbAutocompleteDropdown" style="z-index: 99999; max-height: 240px;" class="fixed hidden overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs"></div>').appendTo('body');
         let dpbSearchTimer = null;
         let dpbXhr = null;
         let dpbResults = [];
@@ -473,7 +473,7 @@
             $dpbDropdown.html('<div class="px-3 py-2 text-slate-400 dark:text-slate-500">Mencari No. DPB...</div>').removeClass('hidden');
 
             dpbXhr = $.ajax({
-                url: "{{ route('dpb.getautocompletedpb') }}",
+                url: "{{ route('dpb.getautocompletedpb', [], false) }}",
                 type: 'POST',
                 dataType: 'json',
                 data: {

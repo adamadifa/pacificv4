@@ -573,14 +573,12 @@ class DpbController extends Controller
             $query->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang');
             $query->join('kendaraan', 'gudang_cabang_dpb.kode_kendaraan', '=', 'kendaraan.kode_kendaraan');
 
+            $query->where(function ($q) use ($search) {
+                $q->where('no_dpb', 'like', '%' . $search . '%')
+                    ->orWhere('nama_salesman', 'like', '%' . $search . '%');
+            });
             if (!$user->hasRole($roles_access_all_cabang)) {
-                $query->where('no_dpb', 'like', '%' . $search . '%');
                 $query->where('salesman.kode_cabang', $kode_cabang);
-                $query->orWhere('nama_salesman', 'like', '%' . $search . '%');
-                $query->where('salesman.kode_cabang', $kode_cabang);
-            } else {
-                $query->where('no_dpb', 'like', '%' . $search . '%');
-                $query->orWhere('nama_salesman', 'like', '%' . $search . '%');
             }
             $query->orderBy('tanggal_ambil', 'desc');
             $query->orderby('no_dpb', 'desc');
@@ -596,7 +594,6 @@ class DpbController extends Controller
             $response[] = array("value" => $autocomplate->nama_salesman, "label" => $label, 'val' => $autocomplate->no_dpb);
         }
 
-        echo json_encode($response);
-        exit;
+        return response()->json($response);
     }
 }

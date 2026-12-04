@@ -72,13 +72,17 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @foreach ($detail as $d)
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition cursor-pointer btnShowpembelian group"
+                            no_bukti="{{ Crypt::encrypt($d->no_bukti) }}" title="Klik untuk lihat detail rincian pembelian">
                             <td class="py-1.5 px-3 text-center font-bold text-slate-500 border-r border-slate-100 dark:border-slate-800">{{ $loop->iteration }}</td>
                             <td class="py-1.5 px-3 border-r border-slate-100 dark:border-slate-800 font-mono-num text-slate-700 dark:text-slate-300">
                                 {{ DateToIndo($d->tanggal) }}
                             </td>
                             <td class="py-1.5 px-3 border-r border-slate-100 dark:border-slate-800 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
-                                {{ $d->no_bukti }}
+                                <div class="inline-flex items-center gap-1.5 group-hover:underline">
+                                    <span>{{ $d->no_bukti }}</span>
+                                    <i data-lucide="external-link" class="w-3 h-3 text-slate-400 group-hover:text-[#284c9a]"></i>
+                                </div>
                             </td>
                             <td class="py-1.5 px-3 text-right font-mono-num font-bold text-slate-800 dark:text-slate-100">
                                 {{ formatAngkaDesimal($d->jumlah) }}
