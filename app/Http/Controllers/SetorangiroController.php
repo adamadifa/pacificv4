@@ -25,10 +25,87 @@ class SetorangiroController extends Controller
             }
         }
 
-        $gr = new Giro();
-        $giro = $gr->getGiro(request: $request);
-        $giro = $giro->paginate(15);
-        $giro->appends(request()->all());
+        $user = \App\Models\User::findOrFail(auth()->user()->id);
+        $roles_access_all_cabang = config('global.roles_access_all_cabang');
+        $start_date = config('global.start_date');
+        $end_date = config('global.end_date');
+
+        $baseQuery = DB::table('marketing_penjualan_giro')
+            ->select('marketing_penjualan_giro.kode_giro');
+
+        $needsSalesmanJoin = !$user->hasRole($roles_access_all_cabang)
+            || !empty($request->kode_cabang_search);
+
+        if ($needsSalesmanJoin) {
+            $baseQuery->join('salesman', 'marketing_penjualan_giro.kode_salesman', '=', 'salesman.kode_salesman');
+            if (!$user->hasRole($roles_access_all_cabang)) {
+                if ($user->hasRole('regional sales manager')) {
+                    $baseQuery->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang')
+                        ->where('cabang.kode_regional', auth()->user()->kode_regional);
+                } else {
+                    $baseQuery->where('salesman.kode_cabang', auth()->user()->kode_cabang);
+                }
+            }
+            if (!empty($request->kode_cabang_search)) {
+                $baseQuery->where('salesman.kode_cabang', $request->kode_cabang_search);
+            }
+        }
+
+        if (!empty($request->kode_salesman_search)) {
+            $baseQuery->where('marketing_penjualan_giro.kode_salesman', $request->kode_salesman_search);
+        }
+
+        if (!empty($request->nama_pelanggan_search)) {
+            $baseQuery->join('pelanggan', 'marketing_penjualan_giro.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+                ->where('pelanggan.nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
+        }
+
+        if (!empty($request->no_giro)) {
+            $baseQuery->where('marketing_penjualan_giro.no_giro', $request->no_giro);
+        }
+
+        if ($request->filled('status')) {
+            $baseQuery->where('marketing_penjualan_giro.status', $request->status);
+        }
+
+        if ($request->status_setor === 'sudah') {
+            $baseQuery->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_giro as kspg')
+                    ->whereColumn('kspg.kode_giro', 'marketing_penjualan_giro.kode_giro');
+            });
+        } elseif ($request->status_setor === 'belum') {
+            $baseQuery->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_giro as kspg')
+                    ->whereColumn('kspg.kode_giro', 'marketing_penjualan_giro.kode_giro');
+            });
+        }
+
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('marketing_penjualan_giro.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('marketing_penjualan_giro.tanggal', [$start_date, $end_date]);
+        }
+
+        $giro = $baseQuery
+            ->orderBy('marketing_penjualan_giro.tanggal', 'desc')
+            ->orderBy('marketing_penjualan_giro.kode_giro', 'desc')
+            ->simplePaginate(15)
+            ->appends(request()->all());
+
+        $pageIds = $giro->getCollection()->pluck('kode_giro')->toArray();
+        if (!empty($pageIds)) {
+            $gr = new Giro();
+            $rows = $gr->getGiro(request: $request)
+                ->whereIn('marketing_penjualan_giro.kode_giro', $pageIds)
+                ->get()
+                ->keyBy('kode_giro');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $giro->setCollection($ordered);
+        }
+
         $data['giro'] = $giro;
 
         $cbg = new Cabang();

@@ -75,10 +75,20 @@ class Giro extends Model
         if (!empty($request->no_giro)) {
             $query->where('marketing_penjualan_giro.no_giro', $request->no_giro);
         }
+        if ($request && $request->filled('status')) {
+            $query->where('marketing_penjualan_giro.status', $request->status);
+        }
+
+        if ($request && $request->status_setor === 'sudah') {
+            $query->whereNotNull('keuangan_setoranpusat_giro.kode_setoran');
+        } elseif ($request && $request->status_setor === 'belum') {
+            $query->whereNull('keuangan_setoranpusat_giro.kode_setoran');
+        }
         if (!empty($kode_giro)) {
             $query->where('marketing_penjualan_giro.kode_giro', $kode_giro);
         }
-        $query->orderBy('marketing_penjualan_giro.tanggal', 'desc');
+        $query->orderBy('marketing_penjualan_giro.tanggal', 'desc')
+            ->orderBy('marketing_penjualan_giro.kode_giro', 'desc');
 
         return $query;
     }

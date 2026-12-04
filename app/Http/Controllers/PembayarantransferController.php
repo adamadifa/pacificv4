@@ -36,10 +36,83 @@ class PembayarantransferController extends Controller
             }
         }
 
-        $trf = new Transfer();
-        $transfer = $trf->getTransfer(request: $request);
-        $transfer = $transfer->paginate(15);
-        $transfer->appends(request()->all());
+        $user = User::findOrFail(auth()->user()->id);
+        $roles_access_all_cabang = config('global.roles_access_all_cabang');
+        $start_date = config('global.start_date');
+        $end_date = config('global.end_date');
+
+        $baseQuery = DB::table('marketing_penjualan_transfer')
+            ->select('marketing_penjualan_transfer.kode_transfer');
+
+        $needsSalesmanJoin = !$user->hasRole($roles_access_all_cabang)
+            || !empty($request->kode_cabang_search);
+
+        if ($needsSalesmanJoin) {
+            $baseQuery->join('salesman', 'marketing_penjualan_transfer.kode_salesman', '=', 'salesman.kode_salesman');
+            if (!$user->hasRole($roles_access_all_cabang)) {
+                if ($user->hasRole('regional sales manager')) {
+                    $baseQuery->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang')
+                        ->where('cabang.kode_regional', auth()->user()->kode_regional);
+                } else {
+                    $baseQuery->where('salesman.kode_cabang', auth()->user()->kode_cabang);
+                }
+            }
+            if (!empty($request->kode_cabang_search)) {
+                $baseQuery->where('salesman.kode_cabang', $request->kode_cabang_search);
+            }
+        }
+
+        if (!empty($request->kode_salesman_search)) {
+            $baseQuery->where('marketing_penjualan_transfer.kode_salesman', $request->kode_salesman_search);
+        }
+
+        if (!empty($request->nama_pelanggan_search)) {
+            $baseQuery->join('pelanggan', 'marketing_penjualan_transfer.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+                ->where('pelanggan.nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
+        }
+
+        if ($request->filled('status')) {
+            $baseQuery->where('marketing_penjualan_transfer.status', $request->status);
+        }
+
+        if ($request->status_setor === 'sudah') {
+            $baseQuery->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_transfer as kspt')
+                    ->whereColumn('kspt.kode_transfer', 'marketing_penjualan_transfer.kode_transfer');
+            });
+        } elseif ($request->status_setor === 'belum') {
+            $baseQuery->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_transfer as kspt')
+                    ->whereColumn('kspt.kode_transfer', 'marketing_penjualan_transfer.kode_transfer');
+            });
+        }
+
+        if (!empty($request->dari) && !empty($request->sampai)) {
+            $baseQuery->whereBetween('marketing_penjualan_transfer.tanggal', [$request->dari, $request->sampai]);
+        } else {
+            $baseQuery->whereBetween('marketing_penjualan_transfer.tanggal', [$start_date, $end_date]);
+        }
+
+        $transfer = $baseQuery
+            ->orderBy('marketing_penjualan_transfer.tanggal', 'desc')
+            ->orderBy('marketing_penjualan_transfer.kode_transfer', 'desc')
+            ->simplePaginate(15)
+            ->appends(request()->all());
+
+        $pageIds = $transfer->getCollection()->pluck('kode_transfer')->toArray();
+        if (!empty($pageIds)) {
+            $trf = new Transfer();
+            $rows = $trf->getTransfer(request: $request)
+                ->whereIn('marketing_penjualan_transfer.kode_transfer', $pageIds)
+                ->get()
+                ->keyBy('kode_transfer');
+
+            $ordered = collect($pageIds)->map(fn($id) => $rows->get($id))->filter()->values();
+            $transfer->setCollection($ordered);
+        }
+
         $data['transfer'] = $transfer;
 
         $cbg = new Cabang();

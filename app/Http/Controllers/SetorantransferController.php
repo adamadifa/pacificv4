@@ -61,6 +61,24 @@ class SetorantransferController extends Controller
                 ->where('pelanggan.nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
         }
 
+        if ($request->filled('status')) {
+            $baseQuery->where('marketing_penjualan_transfer.status', $request->status);
+        }
+
+        if ($request->status_setor === 'sudah') {
+            $baseQuery->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_transfer as kspt')
+                    ->whereColumn('kspt.kode_transfer', 'marketing_penjualan_transfer.kode_transfer');
+            });
+        } elseif ($request->status_setor === 'belum') {
+            $baseQuery->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('keuangan_setoranpusat_transfer as kspt')
+                    ->whereColumn('kspt.kode_transfer', 'marketing_penjualan_transfer.kode_transfer');
+            });
+        }
+
         if (!empty($request->dari) && !empty($request->sampai)) {
             $baseQuery->whereBetween('marketing_penjualan_transfer.tanggal', [$request->dari, $request->sampai]);
         } else {

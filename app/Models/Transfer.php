@@ -73,6 +73,16 @@ class Transfer extends Model
             $query->where('nama_pelanggan', 'like', '%' . $request->nama_pelanggan_search . '%');
         }
 
+        if ($request && $request->filled('status')) {
+            $query->where('marketing_penjualan_transfer.status', $request->status);
+        }
+
+        if ($request && $request->status_setor === 'sudah') {
+            $query->whereNotNull('keuangan_setoranpusat_transfer.kode_setoran');
+        } elseif ($request && $request->status_setor === 'belum') {
+            $query->whereNull('keuangan_setoranpusat_transfer.kode_setoran');
+        }
+
         if (!empty($kode_transfer)) {
             $query->where('marketing_penjualan_transfer.kode_transfer', $kode_transfer);
         }

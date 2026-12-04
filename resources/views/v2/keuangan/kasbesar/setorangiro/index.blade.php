@@ -60,8 +60,8 @@
                 </div>
             </div>
 
-            <!-- BARIS 2: CABANG, NO GIRO, PELANGGAN, SALESMAN, STATUS, TOMBOL CARI -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 @hasanyrole($roles_show_cabang) lg:grid-cols-6 @else lg:grid-cols-5 @endhasanyrole gap-2.5 items-center">
+            <!-- BARIS 2: CABANG, NO GIRO, PELANGGAN, SALESMAN, STATUS, STATUS SETOR, TOMBOL CARI -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 @hasanyrole($roles_show_cabang) lg:grid-cols-7 @else lg:grid-cols-6 @endhasanyrole gap-2.5 items-center">
                 <!-- Cabang (Jika Ada Hak Akses) -->
                 @hasanyrole($roles_show_cabang)
                     <div class="relative select2-container-v2">
@@ -124,6 +124,22 @@
                     </div>
                 </div>
 
+                <!-- Status Setor -->
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </div>
+                    <select name="status_setor" id="status_setor_sg"
+                        class="w-full h-[36px] pl-9 pr-8 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-[#284c9a] focus:ring-1 focus:ring-[#284c9a] transition appearance-none cursor-pointer">
+                        <option value="">Status Setor</option>
+                        <option value="sudah" {{ Request('status_setor') === 'sudah' ? 'selected' : '' }}>Sudah Disetorkan</option>
+                        <option value="belum" {{ Request('status_setor') === 'belum' ? 'selected' : '' }}>Belum Disetorkan</option>
+                    </select>
+                    <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </div>
+                </div>
+
                 <!-- Tombol Cari & Reset -->
                 <div class="flex items-center gap-1.5">
                     <button type="submit"
@@ -131,7 +147,7 @@
                         <i data-lucide="search" class="w-4 h-4"></i>
                         <span>Cari</span>
                     </button>
-                    @if (request()->hasAny(['dari', 'sampai', 'kode_cabang_search', 'no_giro', 'nama_pelanggan_search', 'kode_salesman_search', 'status']))
+                    @if (request()->hasAny(['dari', 'sampai', 'kode_cabang_search', 'no_giro', 'nama_pelanggan_search', 'kode_salesman_search', 'status', 'status_setor']))
                         <a href="{{ route('setorangiro.index') }}"
                             class="h-[36px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-500 text-xs font-bold transition flex items-center justify-center cursor-pointer shrink-0" title="Reset Filter">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
