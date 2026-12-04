@@ -76,7 +76,8 @@ class Transfer extends Model
         if (!empty($kode_transfer)) {
             $query->where('marketing_penjualan_transfer.kode_transfer', $kode_transfer);
         }
-        $query->orderBy('marketing_penjualan_transfer.tanggal', 'desc');
+        $query->orderBy('marketing_penjualan_transfer.tanggal', 'desc')
+            ->orderBy('marketing_penjualan_transfer.kode_transfer', 'desc');
 
         return $query;
     }
