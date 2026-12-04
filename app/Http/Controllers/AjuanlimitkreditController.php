@@ -587,6 +587,53 @@ class AjuanlimitkreditController extends Controller
             return Redirect::back()->with(messageError($e->getMessage()));
         }
     }
+
+    public function deleteMultiple(Request $request)
+    {
+        $encryptedIds = $request->input('ids', []);
+        if (!is_array($encryptedIds) || count($encryptedIds) === 0) {
+            return Redirect::back()->with(messageError('Pilih data ajuan yang akan dihapus'));
+        }
+
+        $noPengajuanList = [];
+        foreach ($encryptedIds as $enc) {
+            try {
+                $noPengajuanList[] = Crypt::decrypt($enc);
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        if (empty($noPengajuanList)) {
+            return Redirect::back()->with(messageError('Data ajuan tidak valid'));
+        }
+
+        $user = auth()->user();
+        $isSuperAdmin = $user->hasRole('super admin');
+
+        $allowedIds = Ajuanlimitkredit::whereIn('no_pengajuan', $noPengajuanList)
+            ->when(!$isSuperAdmin, function ($q) use ($user) {
+                $q->where('id_user', $user->id)->where('status', '0');
+            })
+            ->pluck('no_pengajuan')
+            ->toArray();
+
+        if (empty($allowedIds)) {
+            return Redirect::back()->with(messageError('Tidak ada data yang berhak dihapus'));
+        }
+
+        DB::beginTransaction();
+        try {
+            Disposisiajuanlimitkredit::whereIn('no_pengajuan', $allowedIds)->delete();
+            Ajuanlimitkredit::whereIn('no_pengajuan', $allowedIds)->delete();
+            DB::commit();
+            Cache::increment('notif_marketing_version');
+            return Redirect::back()->with(messageSuccess(count($allowedIds) . ' Data Ajuan Berhasil Dihapus'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return Redirect::back()->with(messageError($e->getMessage()));
+        }
+    }
     //AJAX REQUEST
     public function gettopupTerakhir(Request $request)
     {

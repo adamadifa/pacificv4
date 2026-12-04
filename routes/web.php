@@ -1290,6 +1290,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/ajuanlimit', 'index')->name('ajuanlimit.index')->can('ajuanlimit.index');
         Route::get('/ajuanlimit/create', 'create')->name('ajuanlimit.create')->can('ajuanlimit.create');
         Route::post('/ajuanlimit/store', 'store')->name('ajuanlimit.store')->can('ajuanlimit.store');
+        Route::delete('/ajuanlimit/delete-multiple', 'deleteMultiple')->name('ajuanlimit.delete-multiple')->can('ajuanlimit.delete');
         Route::delete('/ajuanlimit/{no_pengajuan}/delete', 'destroy')->name('ajuanlimit.delete')->can('ajuanlimit.delete');
         Route::get('/ajuanlimit/{no_pengajuan}/show', 'show')->name('ajuanlimit.show')->can('ajuanlimit.show');
         Route::get('/ajuanlimit/{no_pengajuan}/edit', 'edit')->name('ajuanlimit.edit')->can('ajuanlimit.edit');
@@ -1328,6 +1329,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/ajuanfaktur', 'index')->name('ajuanfaktur.index')->can('ajuanfaktur.index');
         Route::get('/ajuanfaktur/create', 'create')->name('ajuanfaktur.create')->can('ajuanfaktur.create');
         Route::post('/ajuanfaktur/store', 'store')->name('ajuanfaktur.store')->can('ajuanfaktur.store');
+        Route::delete('/ajuanfaktur/delete-multiple', 'deleteMultiple')->name('ajuanfaktur.delete-multiple')->can('ajuanfaktur.delete');
         Route::delete('/ajuanfaktur/{no_pengajuan}/delete', 'destroy')->name('ajuanfaktur.delete')->can('ajuanfaktur.delete');
         Route::get('/ajuanfaktur/{no_pengajuan}/show', 'show')->name('ajuanfaktur.show')->can('ajuanfaktur.show');
         Route::get('/ajuanfaktur/{no_pengajuan}/edit', 'edit')->name('ajuanfaktur.edit')->can('ajuanfaktur.edit');

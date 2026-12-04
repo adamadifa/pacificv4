@@ -300,6 +300,68 @@ class AjuanfakturkreditController extends Controller
         }
     }
 
+    public function destroy($no_pengajuan)
+    {
+        $no_pengajuan = Crypt::decrypt($no_pengajuan);
+        DB::beginTransaction();
+        try {
+            Disposisiajuanfaktur::where('no_pengajuan', $no_pengajuan)->delete();
+            Pengajuanfaktur::where('no_pengajuan', $no_pengajuan)->delete();
+            DB::commit();
+            Cache::increment('notif_marketing_version');
+            return Redirect::back()->with(messageSuccess('Data Berhasil Dihapus'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return Redirect::back()->with(messageError($e->getMessage()));
+        }
+    }
+
+    public function deleteMultiple(Request $request)
+    {
+        $encryptedIds = $request->input('ids', []);
+        if (!is_array($encryptedIds) || count($encryptedIds) === 0) {
+            return Redirect::back()->with(messageError('Pilih data ajuan yang akan dihapus'));
+        }
+
+        $noPengajuanList = [];
+        foreach ($encryptedIds as $enc) {
+            try {
+                $noPengajuanList[] = Crypt::decrypt($enc);
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        if (empty($noPengajuanList)) {
+            return Redirect::back()->with(messageError('Data ajuan tidak valid'));
+        }
+
+        $isSuperAdmin = auth()->user()->hasRole('super admin');
+
+        $allowedIds = Pengajuanfaktur::whereIn('no_pengajuan', $noPengajuanList)
+            ->when(!$isSuperAdmin, function ($q) {
+                $q->where('status', '0');
+            })
+            ->pluck('no_pengajuan')
+            ->toArray();
+
+        if (empty($allowedIds)) {
+            return Redirect::back()->with(messageError('Tidak ada data yang berhak dihapus'));
+        }
+
+        DB::beginTransaction();
+        try {
+            Disposisiajuanfaktur::whereIn('no_pengajuan', $allowedIds)->delete();
+            Pengajuanfaktur::whereIn('no_pengajuan', $allowedIds)->delete();
+            DB::commit();
+            Cache::increment('notif_marketing_version');
+            return Redirect::back()->with(messageSuccess(count($allowedIds) . ' Data Ajuan Berhasil Dihapus'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return Redirect::back()->with(messageError($e->getMessage()));
+        }
+    }
+
     private function getPenerimaByRole($role_name, $kode_cabang, $kode_regional)
     {
         if ($role_name == 'sales marketing manager') {

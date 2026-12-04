@@ -140,20 +140,34 @@
                 <thead>
                     <!-- Row 1: Header Strip Pacific Navy with Count -->
                     <tr class="bg-[#284c9a] text-white">
-                        <th colspan="11" class="px-3.5 py-2 font-bold uppercase tracking-wider text-white border-none">
-                            <div class="flex items-center justify-between">
+                        <th colspan="@can('ajuanlimit.delete') 12 @else 11 @endcan" class="px-3.5 py-2 font-bold uppercase tracking-wider text-white border-none">
+                            <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="credit-card" class="w-4 h-4 text-white/80"></i>
                                     <span class="text-xs">Daftar Ajuan Limit Kredit</span>
                                 </div>
-                                <span class="text-[11px] font-mono-num text-white/70">
-                                    Total: {{ method_exists($ajuanlimit, 'total') ? number_format($ajuanlimit->total(), 0, ',', '.') : number_format($ajuanlimit->count(), 0, ',', '.') }} Pengajuan
-                                </span>
+                                <div class="flex items-center gap-2.5">
+                                    @can('ajuanlimit.delete')
+                                        <button type="button" id="btnBulkDelete"
+                                            class="hidden inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold normal-case tracking-normal shadow-xs transition cursor-pointer">
+                                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                            <span>Hapus Terpilih (<span id="selectedCount">0</span>)</span>
+                                        </button>
+                                    @endcan
+                                    <span class="text-[11px] font-mono-num text-white/70">
+                                        Total: {{ method_exists($ajuanlimit, 'total') ? number_format($ajuanlimit->total(), 0, ',', '.') : number_format($ajuanlimit->count(), 0, ',', '.') }} Pengajuan
+                                    </span>
+                                </div>
                             </div>
                         </th>
                     </tr>
                     <!-- Row 2: Column Titles (Darker Navy #1e3a78) -->
                     <tr class="bg-[#1e3a78] text-white text-[11px]">
+                        @can('ajuanlimit.delete')
+                            <th class="py-2 px-3 text-center w-9 bg-[#1e3a78]">
+                                <input type="checkbox" id="checkAll" class="w-3.5 h-3.5 rounded border-white/40 bg-white/10 text-rose-500 focus:ring-0 cursor-pointer" title="Pilih Semua">
+                            </th>
+                        @endcan
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 sticky left-0 z-20 bg-[#1e3a78] shadow-[1px_0_0_0_rgba(255,255,255,0.1)]">NO. PENGAJUAN</th>
                         <th class="py-2 px-3 text-center font-bold uppercase tracking-wider text-white/90 w-24">TANGGAL</th>
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 min-w-[180px]">PELANGGAN</th>
@@ -232,6 +246,13 @@
                                 || ($is_super_admin && ($d->status != '0' || (array_search($d->posisi_ajuan, $roles_row) > 0)));
                         @endphp
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
+                            @can('ajuanlimit.delete')
+                                <td class="py-1.5 px-3 text-center">
+                                    @if (($d->id_user == auth()->user()->id && $d->status == '0') || auth()->user()->hasRole('super admin'))
+                                        <input type="checkbox" class="check-item w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-[#284c9a] focus:ring-0 cursor-pointer" value="{{ Crypt::encrypt($d->no_pengajuan) }}">
+                                    @endif
+                                </td>
+                            @endcan
                             
                             <!-- 1. No Pengajuan (Sticky Left) -->
                             <td class="py-1.5 px-3 sticky left-0 z-10 bg-white dark:bg-slate-900 shadow-[1px_0_0_0_rgba(226,232,240,0.8)] dark:shadow-[1px_0_0_0_rgba(30,41,59,0.8)]">
@@ -398,7 +419,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="py-8 text-center text-slate-400 dark:text-slate-500">
+                            <td colspan="@can('ajuanlimit.delete') 12 @else 11 @endcan" class="py-8 text-center text-slate-400 dark:text-slate-500">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <i data-lucide="inbox" class="w-8 h-8 stroke-1 text-slate-300 dark:text-slate-600"></i>
                                     <span class="text-xs font-medium">Belum ada data pengajuan limit kredit</span>
@@ -409,6 +430,14 @@
                 </tbody>
             </table>
         </div>
+
+        @can('ajuanlimit.delete')
+            <form action="{{ route('ajuanlimit.delete-multiple') }}" method="POST" id="formBulkDelete" class="hidden">
+                @csrf
+                @method('DELETE')
+                <div id="bulkDeleteInputs"></div>
+            </form>
+        @endcan
 
         <!-- PAGINATION SECTION -->
         @if ($ajuanlimit->hasPages())
@@ -762,6 +791,54 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     form.submit();
+                }
+            });
+        });
+
+        // 7b. Multiple Delete Handler
+        function updateBulkDeleteState() {
+            const count = $('.check-item:checked').length;
+            $('#selectedCount').text(count);
+            if (count > 0) {
+                $('#btnBulkDelete').removeClass('hidden').addClass('inline-flex');
+            } else {
+                $('#btnBulkDelete').addClass('hidden').removeClass('inline-flex');
+            }
+            const totalItems = $('.check-item').length;
+            $('#checkAll').prop('checked', totalItems > 0 && count === totalItems);
+        }
+
+        $(document).on('change', '#checkAll', function() {
+            $('.check-item').prop('checked', $(this).is(':checked'));
+            updateBulkDeleteState();
+        });
+
+        $(document).on('change', '.check-item', function() {
+            updateBulkDeleteState();
+        });
+
+        $(document).on('click', '#btnBulkDelete', function(e) {
+            e.preventDefault();
+            const selected = $('.check-item:checked').map(function() { return $(this).val(); }).get();
+            if (selected.length === 0) return;
+
+            Swal.fire({
+                title: 'Hapus ' + selected.length + ' Data Ajuan?',
+                text: 'Data ajuan limit kredit yang dipilih akan dihapus permanen!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus Semua!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const $container = $('#bulkDeleteInputs').empty();
+                    selected.forEach(function(val) {
+                        $container.append($('<input>', { type: 'hidden', name: 'ids[]', value: val }));
+                    });
+                    $('#formBulkDelete').submit();
                 }
             });
         });

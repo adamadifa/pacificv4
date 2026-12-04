@@ -173,7 +173,7 @@
                     <div class="field-icon absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-10 transition-colors">
                         <i data-lucide="barcode" class="w-3.5 h-3.5"></i>
                     </div>
-                    <input type="text" name="no_dpb" id="no_dpb_pelunasan" placeholder="Ketik untuk mencari No. DPB..."
+                    <input type="text" name="no_dpb" id="no_dpb_pelunasan" placeholder="Ketik untuk mencari No. DPB..." autocomplete="off"
                            class="w-full h-[36px] pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-[#284c9a] focus:ring-1 focus:ring-[#284c9a]/20 transition">
                     <input type="hidden" id="no_dpb_val_pelunasan" name="no_dpb_val">
                 </div>
@@ -412,30 +412,133 @@
             });
         });
 
-        if ($.fn.autocomplete) {
-            $noDpb.autocomplete({
-                source: function(request, response) {
-                    $.ajax({
-                        url: '/dpb/getautocompletedpb',
-                        type: 'post',
-                        dataType: 'json',
-                        data: {
-                            _token: "{{ csrf_token() }}",
-                            search: request.term
-                        },
-                        success: function(data) {
-                            response(data);
-                        }
+        // Custom V2 Floating Autocomplete for No. DPB (no jQuery UI dependency)
+        $('#dpbAutocompleteDropdown').remove();
+        const $dpbDropdown = $('<div id="dpbAutocompleteDropdown" class="fixed z-[99999] hidden max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs"></div>').appendTo('body');
+        let dpbSearchTimer = null;
+        let dpbXhr = null;
+        let dpbResults = [];
+        let dpbActiveIdx = -1;
+
+        function positionDpbDropdown() {
+            const rect = $noDpb[0].getBoundingClientRect();
+            $dpbDropdown.css({
+                top: (rect.bottom + 4) + 'px',
+                left: rect.left + 'px',
+                width: rect.width + 'px'
+            });
+        }
+
+        function hideDpbDropdown() {
+            $dpbDropdown.addClass('hidden').empty();
+            dpbActiveIdx = -1;
+        }
+
+        function selectDpbItem(item) {
+            $noDpb.val(item.label);
+            $noDpbVal.val(item.val);
+            clearFieldError($noDpb);
+            hideDpbDropdown();
+        }
+
+        function renderDpbItems(items) {
+            dpbResults = Array.isArray(items) ? items : [];
+            dpbActiveIdx = -1;
+            $dpbDropdown.empty();
+
+            if (dpbResults.length === 0) {
+                $dpbDropdown.append('<div class="px-3 py-2 text-slate-400 dark:text-slate-500 text-center">No. DPB tidak ditemukan</div>');
+            } else {
+                dpbResults.forEach(function(item, idx) {
+                    const $row = $('<button type="button" class="dpb-ac-item w-full text-left px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-[#284c9a] hover:text-white transition flex items-center justify-between gap-2 cursor-pointer"></button>');
+                    $row.text(item.label);
+                    $row.attr('data-idx', idx);
+                    $row.on('mousedown', function(e) {
+                        e.preventDefault();
+                        selectDpbItem(item);
                     });
+                    $dpbDropdown.append($row);
+                });
+            }
+
+            positionDpbDropdown();
+            $dpbDropdown.removeClass('hidden');
+        }
+
+        function fetchDpbAutocomplete(term) {
+            if (dpbXhr && dpbXhr.readyState !== 4) {
+                dpbXhr.abort();
+            }
+            positionDpbDropdown();
+            $dpbDropdown.html('<div class="px-3 py-2 text-slate-400 dark:text-slate-500">Mencari No. DPB...</div>').removeClass('hidden');
+
+            dpbXhr = $.ajax({
+                url: "{{ route('dpb.getautocompletedpb') }}",
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    search: term
                 },
-                select: function(event, ui) {
-                    $noDpb.val(ui.item.label);
-                    $noDpbVal.val(ui.item.val);
-                    clearFieldError($noDpb);
-                    return false;
+                success: function(data) {
+                    renderDpbItems(data);
+                },
+                error: function(xhr, status) {
+                    if (status !== 'abort') {
+                        $dpbDropdown.html('<div class="px-3 py-2 text-rose-500">Gagal memuat daftar DPB</div>');
+                    }
                 }
             });
         }
+
+        $noDpb.on('focus', function() {
+            fetchDpbAutocomplete($(this).val().trim());
+        });
+
+        $noDpb.on('input', function() {
+            $noDpbVal.val('');
+            const term = $(this).val().trim();
+            clearTimeout(dpbSearchTimer);
+            dpbSearchTimer = setTimeout(function() {
+                fetchDpbAutocomplete(term);
+            }, 200);
+        });
+
+        $noDpb.on('keydown', function(e) {
+            if ($dpbDropdown.hasClass('hidden') || dpbResults.length === 0) return;
+            const $items = $dpbDropdown.find('.dpb-ac-item');
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                dpbActiveIdx = (dpbActiveIdx + 1) % dpbResults.length;
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                dpbActiveIdx = (dpbActiveIdx - 1 + dpbResults.length) % dpbResults.length;
+            } else if (e.key === 'Enter' && dpbActiveIdx >= 0) {
+                e.preventDefault();
+                selectDpbItem(dpbResults[dpbActiveIdx]);
+                return;
+            } else if (e.key === 'Escape') {
+                hideDpbDropdown();
+                return;
+            } else {
+                return;
+            }
+            $items.removeClass('bg-[#284c9a] text-white');
+            const $active = $items.eq(dpbActiveIdx).addClass('bg-[#284c9a] text-white');
+            if ($active.length) {
+                $active[0].scrollIntoView({ block: 'nearest' });
+            }
+        });
+
+        $noDpb.on('blur', function() {
+            setTimeout(hideDpbDropdown, 150);
+        });
+
+        $(window).on('resize.dpbAc scroll.dpbAc', function() {
+            if (!$dpbDropdown.hasClass('hidden')) {
+                positionDpbDropdown();
+            }
+        });
 
         $form.on('submit', function(e) {
             if ($form.find('#loadproduk tr').length === 0) {

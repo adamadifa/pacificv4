@@ -824,8 +824,8 @@ class GlobalProvider extends ServiceProvider
 
             $users = User::select("*")
                 ->whereNotNull('last_seen')
+                ->where('last_seen', '>=', now()->subMinutes(5))
                 ->orderBy('last_seen', 'DESC')
-                ->limit(10)
                 ->get();
             $shareddata = [
                 'roles_show_cabang' => $roles_show_cabang,

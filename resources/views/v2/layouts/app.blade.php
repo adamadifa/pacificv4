@@ -1736,8 +1736,12 @@
     <!-- Super Admin: Floating User Online Trigger & Drawer -->
     @role('super admin')
         @php
-            $onlineUsersList = $users ?? collect();
-            $onlineUsersCount = $onlineUsersList->filter(fn($u) => Cache::has('user-is-online-' . $u->id))->count();
+            $onlineThreshold = now()->subMinutes(5);
+            $onlineUsersList = ($users ?? collect())->filter(function ($u) use ($onlineThreshold) {
+                return Cache::has('user-is-online-' . $u->id)
+                    || ($u->last_seen && \Carbon\Carbon::parse($u->last_seen)->gte($onlineThreshold));
+            })->values();
+            $onlineUsersCount = $onlineUsersList->count();
         @endphp
 
         <!-- Floating Trigger Button (Right Edge, Desktop) -->
@@ -1766,7 +1770,7 @@
                     <div class="min-w-0">
                         <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight truncate">Daftar User Online</h4>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                            <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono-num">{{ $onlineUsersCount }}</span> aktif dari {{ $onlineUsersList->count() }} user terakhir
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono-num">{{ $onlineUsersCount }}</span> user aktif (5 menit terakhir)
                         </p>
                     </div>
                 </div>
@@ -1791,7 +1795,7 @@
             <div id="userOnlineListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 p-2 space-y-1">
                 @forelse ($onlineUsersList as $d)
                     @php
-                        $isUserOnline = Cache::has('user-is-online-' . $d->id);
+                        $isUserOnline = true;
                         $avatarSrc = !empty($d->foto) ? url(Storage::url('users/' . $d->foto)) : asset('assets/img/avatars/1.png');
                     @endphp
                     <div class="user-online-item flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition" data-user-name="{{ strtolower($d->name) }}">
@@ -1814,7 +1818,7 @@
                     </div>
                 @empty
                     <div class="py-10 text-center text-xs text-slate-400">
-                        Belum ada aktivitas user tercatat.
+                        Belum ada user aktif dalam 5 menit terakhir.
                     </div>
                 @endforelse
             </div>
