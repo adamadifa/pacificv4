@@ -385,54 +385,195 @@
                 </div>
             </div>
 
-            <!-- 3. MENU PINTAS & DOKUMEN -->
-            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-3.5 shadow-2xs">
-                <div class="flex items-center gap-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800">
-                    <div class="w-6 h-6 rounded-md bg-purple-50 dark:purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <!-- 3. TAB MENU HISTORI KEPEGAWAIAN (GAJI POKOK, KONTRAK, PENILAIAN) -->
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/60 text-[#284c9a] dark:text-blue-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200">Riwayat Kepegawaian</h3>
                     </div>
-                    <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200">Akses Modul HRD Terkait</h3>
+
+                    <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg overflow-x-auto">
+                        <button type="button" data-target="#tab-gaji"
+                            class="karyawan-tab-btn active flex-1 sm:flex-none h-[28px] px-3 rounded-md text-xs font-bold bg-white dark:bg-slate-900 text-[#284c9a] dark:text-blue-400 shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+                            <span>Gaji Pokok</span>
+                            <span class="px-1.5 py-0.2 rounded bg-blue-50 dark:bg-blue-950/60 text-[10px] font-mono-num">{{ $gaji->count() }}</span>
+                        </button>
+                        <button type="button" data-target="#tab-kontrak"
+                            class="karyawan-tab-btn flex-1 sm:flex-none h-[28px] px-3 rounded-md text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                            <span>Kontrak</span>
+                            <span class="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700 text-[10px] font-mono-num">{{ $kontrak->count() }}</span>
+                        </button>
+                        <button type="button" data-target="#tab-penilaian"
+                            class="karyawan-tab-btn flex-1 sm:flex-none h-[28px] px-3 rounded-md text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                            <span>Penilaian</span>
+                            <span class="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700 text-[10px] font-mono-num">{{ $penilaian->count() }}</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <a href="{{ route('karyawan.dokumen', Crypt::encrypt($karyawan->nik)) }}"
-                        class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-500/30 transition text-center group">
-                        <div class="w-7 h-7 mx-auto rounded-md bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <div class="p-3.5">
+                    <!-- TAB 1: GAJI POKOK -->
+                    <div id="tab-gaji" class="karyawan-tab-pane">
+                        <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-[#284c9a] text-white">
+                                        <th colspan="9" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider">Histori Gaji Pokok & Tunjangan</th>
+                                    </tr>
+                                    <tr class="bg-[#1e3a78] text-white/90 text-[11px] font-bold uppercase tracking-wider">
+                                        <th class="py-2 px-3">Tgl Berlaku</th>
+                                        <th class="py-2 px-3 text-right">Gaji Pokok</th>
+                                        <th class="py-2 px-3 text-right">T. Jabatan</th>
+                                        <th class="py-2 px-3 text-right">T. Masa Kerja</th>
+                                        <th class="py-2 px-3 text-right">T. Tanggung Jawab</th>
+                                        <th class="py-2 px-3 text-right">T. Makan</th>
+                                        <th class="py-2 px-3 text-right">T. Istri</th>
+                                        <th class="py-2 px-3 text-right">T. Skill</th>
+                                        <th class="py-2 px-3 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                                    @forelse ($gaji as $g)
+                                        @php
+                                            $totalGaji = ($g->gaji_pokok ?? 0) + ($g->t_jabatan ?? 0) + ($g->t_masakerja ?? 0) + ($g->t_tanggungjawab ?? 0) + ($g->t_makan ?? 0) + ($g->t_istri ?? 0) + ($g->t_skill ?? 0);
+                                        @endphp
+                                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                                            <td class="py-1.5 px-3 font-mono-num font-semibold text-slate-700 dark:text-slate-200">
+                                                {{ !empty($g->tanggal_berlaku) ? DateToIndo($g->tanggal_berlaku) : '-' }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num font-bold text-slate-800 dark:text-slate-100">{{ formatAngka($g->gaji_pokok ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_jabatan ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_masakerja ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_tanggungjawab ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_makan ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_istri ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num text-slate-600 dark:text-slate-300">{{ formatAngka($g->t_skill ?? 0) }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono-num font-black text-[#284c9a] dark:text-blue-400">{{ formatAngka($totalGaji) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="9" class="py-6 text-center text-slate-400">Belum ada histori gaji pokok.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">Dokumen</span>
-                        <span class="text-[9px] text-slate-400 block">KTP, KK, Ijazah</span>
-                    </a>
+                    </div>
 
-                    <a href="{{ route('kontrakkaryawan.index', ['nik' => $karyawan->nik]) ?? 'javascript:void(0)' }}"
-                    <a href="{{ Route::has('kontrakkerja.index') ? route('kontrakkerja.index', ['nik' => $karyawan->nik]) : 'javascript:void(0)' }}"
-                        class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-500/30 transition text-center group">
-                        <div class="w-7 h-7 mx-auto rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition">
-                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                    <!-- TAB 2: KONTRAK -->
+                    <div id="tab-kontrak" class="karyawan-tab-pane hidden">
+                        <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-[#284c9a] text-white">
+                                        <th colspan="6" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider">Histori Kontrak Kerja</th>
+                                    </tr>
+                                    <tr class="bg-[#1e3a78] text-white/90 text-[11px] font-bold uppercase tracking-wider">
+                                        <th class="py-2 px-3">No. Kontrak</th>
+                                        <th class="py-2 px-3">Tanggal</th>
+                                        <th class="py-2 px-3">Periode Kontrak</th>
+                                        <th class="py-2 px-3">Jabatan</th>
+                                        <th class="py-2 px-3">Cabang</th>
+                                        <th class="py-2 px-3 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                                    @forelse ($kontrak as $k)
+                                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                                            <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">{{ $k->no_kontrak }}</td>
+                                            <td class="py-1.5 px-3 font-mono-num text-slate-600 dark:text-slate-300">
+                                                {{ !empty($k->tanggal) ? DateToIndo($k->tanggal) : '-' }}
+                                            </td>
+                                            <td class="py-1.5 px-3 font-mono-num text-slate-700 dark:text-slate-200">
+                                                {{ !empty($k->dari) ? DateToIndo($k->dari) : '-' }} s/d {{ !empty($k->sampai) ? DateToIndo($k->sampai) : '-' }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-slate-700 dark:text-slate-200">{{ textCamelCase($k->nama_jabatan) ?: '-' }}</td>
+                                            <td class="py-1.5 px-3 text-slate-600 dark:text-slate-300">{{ textCamelCase($k->nama_cabang) ?: '-' }}</td>
+                                            <td class="py-1.5 px-3 text-center">
+                                                @if ($k->status_kontrak == '1')
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
+                                                @else
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Berakhir</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="py-6 text-center text-slate-400">Belum ada histori kontrak kerja.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">Kontrak</span>
-                        <span class="text-[9px] text-slate-400 block">Histori PKWT</span>
-                    </a>
+                    </div>
 
-                    <a href="{{ route('gaji.index', ['nik' => $karyawan->nik]) ?? 'javascript:void(0)' }}"
-                    <a href="{{ Route::has('gaji.index') ? route('gaji.index', ['nik' => $karyawan->nik]) : 'javascript:void(0)' }}"
-                        class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-500/30 transition text-center group">
-                        <div class="w-7 h-7 mx-auto rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition">
-                            <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+                    <!-- TAB 3: PENILAIAN -->
+                    <div id="tab-penilaian" class="karyawan-tab-pane hidden">
+                        <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-[#284c9a] text-white">
+                                        <th colspan="7" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider">Histori Penilaian Karyawan</th>
+                                    </tr>
+                                    <tr class="bg-[#1e3a78] text-white/90 text-[11px] font-bold uppercase tracking-wider">
+                                        <th class="py-2 px-3">Kode</th>
+                                        <th class="py-2 px-3">Tanggal</th>
+                                        <th class="py-2 px-3">Periode Kontrak</th>
+                                        <th class="py-2 px-3">Jabatan</th>
+                                        <th class="py-2 px-3 text-center">S / I / A</th>
+                                        <th class="py-2 px-3 text-center">Status</th>
+                                        <th class="py-2 px-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                                    @forelse ($penilaian as $p)
+                                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                                            <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">{{ $p->kode_penilaian }}</td>
+                                            <td class="py-1.5 px-3 font-mono-num text-slate-600 dark:text-slate-300">
+                                                {{ !empty($p->tanggal) ? DateToIndo($p->tanggal) : '-' }}
+                                            </td>
+                                            <td class="py-1.5 px-3 font-mono-num text-slate-700 dark:text-slate-200">
+                                                {{ !empty($p->kontrak_dari) ? DateToIndo($p->kontrak_dari) : '-' }} s/d {{ !empty($p->kontrak_sampai) ? DateToIndo($p->kontrak_sampai) : '-' }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-slate-700 dark:text-slate-200">{{ textCamelCase($p->nama_jabatan) ?: '-' }}</td>
+                                            <td class="py-1.5 px-3 text-center font-mono-num text-slate-600 dark:text-slate-300">
+                                                {{ $p->sakit ?? 0 }} / {{ $p->izin ?? 0 }} / {{ $p->alfa ?? 0 }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-center">
+                                                @if ($p->status == '1')
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Disetujui</span>
+                                                @elseif ($p->status == '2')
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Ditolak</span>
+                                                @else
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Proses</span>
+                                                @endif
+                                            </td>
+                                            <td class="py-1.5 px-3 text-center">
+                                                <div class="flex items-center justify-center gap-1">
+                                                    @if (Route::has('penilaiankaryawan.cetak'))
+                                                        <a href="{{ route('penilaiankaryawan.cetak', Crypt::encrypt($p->kode_penilaian)) }}" target="_blank"
+                                                            class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-100 text-[#284c9a] flex items-center justify-center transition" title="Cetak Penilaian">
+                                                            <i data-lucide="printer" class="w-3 h-3"></i>
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="7" class="py-6 text-center text-slate-400">Belum ada histori penilaian karyawan.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">Gaji Pokok</span>
-                        <span class="text-[9px] text-slate-400 block">Riwayat Upah</span>
-                    </a>
-
-                    <a href="{{ route('penilaiankaryawan.index', ['nik' => $karyawan->nik]) ?? 'javascript:void(0)' }}"
-                    <a href="{{ Route::has('penilaiankaryawan.index') ? route('penilaiankaryawan.index', ['nik' => $karyawan->nik]) : 'javascript:void(0)' }}"
-                        class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-500/30 transition text-center group">
-                        <div class="w-7 h-7 mx-auto rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition">
-                            <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
-                        </div>
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">Penilaian</span>
-                        <span class="text-[9px] text-slate-400 block">Evaluasi Kerja</span>
-                    </a>
+                    </div>
                 </div>
             </div>
 
@@ -508,6 +649,23 @@
                     lucide.createIcons();
                 }
             });
+        });
+
+        // Tab Switching Riwayat Kepegawaian
+        $('.karyawan-tab-btn').on('click', function() {
+            const $btn = $(this);
+            const target = $btn.data('target');
+
+            $('.karyawan-tab-btn')
+                .removeClass('active bg-white dark:bg-slate-900 text-[#284c9a] dark:text-blue-400 shadow-xs')
+                .addClass('text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200');
+            $btn
+                .addClass('active bg-white dark:bg-slate-900 text-[#284c9a] dark:text-blue-400 shadow-xs')
+                .removeClass('text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200');
+
+            $('.karyawan-tab-pane').addClass('hidden');
+            $(target).removeClass('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
 
         // Initialize Lucide Icons

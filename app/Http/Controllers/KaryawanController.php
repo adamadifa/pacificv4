@@ -13,6 +13,7 @@ use App\Models\Karyawan;
 use App\Models\Kasbon;
 use App\Models\Klasifikasikaryawan;
 use App\Models\Kontrakkaryawan;
+use App\Models\Penilaiankaryawan;
 use App\Models\Pjp;
 use App\Models\Rencanacicilanpjp;
 use App\Models\Statusperkawinan;
@@ -308,7 +309,28 @@ class KaryawanController extends Controller
             ->join('hrd_group', 'hrd_karyawan.kode_group', '=', 'hrd_group.kode_group')
 
             ->first();
-        return view('datamaster.karyawan.show', compact('karyawan'));
+
+        $gaji = Gaji::where('nik', $nik)
+            ->orderBy('tanggal_berlaku', 'desc')
+            ->get();
+
+        $kontrak = Kontrakkaryawan::where('hrd_kontrak.nik', $nik)
+            ->leftJoin('hrd_jabatan', 'hrd_kontrak.kode_jabatan', '=', 'hrd_jabatan.kode_jabatan')
+            ->leftJoin('cabang', 'hrd_kontrak.kode_cabang', '=', 'cabang.kode_cabang')
+            ->leftJoin('hrd_departemen', 'hrd_kontrak.kode_dept', '=', 'hrd_departemen.kode_dept')
+            ->select('hrd_kontrak.*', 'hrd_jabatan.nama_jabatan', 'cabang.nama_cabang', 'hrd_departemen.nama_dept')
+            ->orderBy('hrd_kontrak.tanggal', 'desc')
+            ->get();
+
+        $penilaian = Penilaiankaryawan::where('hrd_penilaian.nik', $nik)
+            ->leftJoin('hrd_jabatan', 'hrd_penilaian.kode_jabatan', '=', 'hrd_jabatan.kode_jabatan')
+            ->leftJoin('cabang', 'hrd_penilaian.kode_cabang', '=', 'cabang.kode_cabang')
+            ->leftJoin('hrd_departemen', 'hrd_penilaian.kode_dept', '=', 'hrd_departemen.kode_dept')
+            ->select('hrd_penilaian.*', 'hrd_jabatan.nama_jabatan', 'cabang.nama_cabang', 'hrd_departemen.nama_dept')
+            ->orderBy('hrd_penilaian.tanggal', 'desc')
+            ->get();
+
+        return view('datamaster.karyawan.show', compact('karyawan', 'gaji', 'kontrak', 'penilaian'));
     }
 
 
