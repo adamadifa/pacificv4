@@ -1371,227 +1371,198 @@ class DashboardController extends Controller
         $user = User::findorfail(auth()->user()->id);
         $role = $user->getRoleNames()->first();
 
-        // Ambil daftar produk dari tabel produk
+        // Ambil daftar produk aktif
         $products = Produk::where('status_aktif_produk', 1)->orderBy('kode_produk')->get();
-
-        // Mendapatkan tanggal hari ini
         $today = Carbon::now()->format('Y-m-d');
+        $startOfMonth = date('Y-m') . '-01';
 
-        // Subquery untuk mendapatkan tanggal terakhir saldo awal untuk setiap cabang
-        $subqueryLastDate = DB::table('gudang_cabang_saldoawal')
-            ->select('kode_cabang', DB::raw('MAX(tanggal) as last_date'))
-            ->where('kondisi', 'GS')
-            ->groupBy('kode_cabang');
-
-
-        $selectColumnsSaldoawal = [];
-        $selectColumnsMutasi = [];
-        $selectColumnsDpbambil = [];
-        $selectColumnsBuffer = [];
-        $selectColumnsMaxstok = [];
-        $selectColumnsPenjualan = [];
-        $selectColumnsSuratjalangudang = [];
-        $selectColumns = [];
-        foreach ($products as $produk) {
-            $kodeProduk = $produk->kode_produk;
-            $selectColumnsSaldoawal[] = DB::raw('SUM(IF(gudang_cabang_saldoawal_detail.kode_produk = "' . $kodeProduk . '", gudang_cabang_saldoawal_detail.jumlah, 0)) AS saldo_' . $kodeProduk);
-            $selectColumnsMutasi[] = DB::raw('SUM(IF(gudang_cabang_mutasi_detail.kode_produk = "' . $kodeProduk . '" AND in_out_good = "I", gudang_cabang_mutasi_detail.jumlah, 0)) - SUM(IF(gudang_cabang_mutasi_detail.kode_produk = "' . $kodeProduk . '" AND in_out_good = "O", gudang_cabang_mutasi_detail.jumlah, 0)) AS mutasi_' . $kodeProduk);
-            $selectColumnsDpbambil[] = DB::raw('SUM(IF(gudang_cabang_dpb_detail.kode_produk="' . $kodeProduk . '", gudang_cabang_dpb_detail.jml_ambil,0)) as ambil_' . $kodeProduk);
-            $selectColumnsDpbkembali[] = DB::raw('SUM(IF(gudang_cabang_dpb_detail.kode_produk="' . $kodeProduk . '", gudang_cabang_dpb_detail.jml_kembali,0)) as kembali_' . $kodeProduk);
-            $selectColumnsBuffer[] = DB::raw('SUM(IF(buffer_stok_detail.kode_produk="' . $kodeProduk . '", buffer_stok_detail.jumlah,0)) as buffer_' . $kodeProduk);
-            $selectColumnsMaxstok[] = DB::raw('SUM(IF(max_stok_detail.kode_produk="' . $kodeProduk . '", max_stok_detail.jumlah,0)) as max_' . $kodeProduk);
-            $selectColumnsPenjualan[] = DB::raw('SUM(IF(produk_harga.kode_produk="' . $kodeProduk . '", marketing_penjualan_detail.jumlah,0)) as penjualan_' . $kodeProduk);
-            $selectColumnsSuratjalangudang[] = DB::raw('SUM(IF(gudang_jadi_mutasi_detail.kode_produk="' . $kodeProduk . '", gudang_jadi_mutasi_detail.jumlah,0)) as suratjalan_' . $kodeProduk);
-            //Gudang Jadi
-            $selectColumnsGudang[] = DB::raw('SUM(IF(produk.kode_produk = "' . $kodeProduk . '", subquerySaldoawalgudang.saldo_awal + subqueryMutasigudang.sisa_mutasi, 0)) AS saldoakhir_' . $kodeProduk);
-
-            $selectColumns[] = 'saldo_' . $kodeProduk;
-            $selectColumns[] = 'mutasi_' . $kodeProduk;
-            $selectColumns[] = 'ambil_' . $kodeProduk;
-            $selectColumns[] = 'kembali_' . $kodeProduk;
-            $selectColumns[] = 'buffer_' . $kodeProduk;
-            $selectColumns[] = 'max_' . $kodeProduk;
-            $selectColumns[] = 'penjualan_' . $kodeProduk;
-            $selectColumns[] = 'suratjalan_' . $kodeProduk;
-        }
-
-        // Subquery untuk menghitung saldo awal per produk dengan kondisi 'GS'
-        $subquerySaldoAwal = DB::table('gudang_cabang_saldoawal_detail')
-            ->join('gudang_cabang_saldoawal', 'gudang_cabang_saldoawal_detail.kode_saldo_awal', '=', 'gudang_cabang_saldoawal.kode_saldo_awal')
-            ->joinSub($subqueryLastDate, 'subqueryLastDate', function ($join) {
-                $join->on('gudang_cabang_saldoawal.kode_cabang', '=', 'subqueryLastDate.kode_cabang')
-                    ->on('gudang_cabang_saldoawal.tanggal', '=', 'subqueryLastDate.last_date');
-            })
-            ->where('gudang_cabang_saldoawal.kondisi', 'GS')
-            ->select(
-                'gudang_cabang_saldoawal.kode_cabang',
-                ...$selectColumnsSaldoawal
-            )
-
-            ->groupBy('gudang_cabang_saldoawal.kode_cabang');
-
-
-
-        $subqueryMutasi = DB::table('gudang_cabang_mutasi_detail')
-            ->join('gudang_cabang_mutasi', 'gudang_cabang_mutasi_detail.no_mutasi', '=', 'gudang_cabang_mutasi.no_mutasi')
-            ->select(
-                'gudang_cabang_mutasi.kode_cabang',
-                ...$selectColumnsMutasi
-            )
-            ->joinSub($subqueryLastDate, 'subqueryLastDate', function ($join) {
-                $join->on('gudang_cabang_mutasi.kode_cabang', '=', 'subqueryLastDate.kode_cabang');
-            })
-            ->whereBetween('gudang_cabang_mutasi.tanggal', [
-                DB::raw('subqueryLastDate.last_date'),
-                $today
-            ])
-            ->whereIn('jenis_mutasi', ['SJ', 'TI', 'TO', 'RG', 'RP', 'RK', 'PY'])
-            ->groupBy('gudang_cabang_mutasi.kode_cabang');
-
-
-        $subqueryDPB = DB::table('gudang_cabang_dpb_detail')
-            ->join('gudang_cabang_dpb', 'gudang_cabang_dpb_detail.no_dpb', '=', 'gudang_cabang_dpb.no_dpb')
-            ->join('salesman', 'gudang_cabang_dpb.kode_salesman', '=', 'salesman.kode_salesman')
-            ->select(
-                'salesman.kode_cabang',
-                ...$selectColumnsDpbambil,
-                ...$selectColumnsDpbkembali
-            )
-            ->joinSub($subqueryLastDate, 'subqueryLastDate', function ($join) {
-                $join->on('salesman.kode_cabang', '=', 'subqueryLastDate.kode_cabang');
-            })
-            ->whereBetween('gudang_cabang_dpb.tanggal_ambil', [
-                DB::raw('subqueryLastDate.last_date'),
-                $today
-            ])
-            ->groupBy('salesman.kode_cabang');
-
-        $subqueryBuffer = DB::table('buffer_stok_detail')
-            ->join('buffer_stok', 'buffer_stok_detail.kode_buffer_stok', '=', 'buffer_stok.kode_buffer_stok')
-            ->select(
-                'buffer_stok.kode_cabang',
-                ...$selectColumnsBuffer
-            )
-            ->groupBy('buffer_stok.kode_cabang');
-
-        $subqueryMaxstok = DB::table('max_stok_detail')
-            ->join('max_stok', 'max_stok_detail.kode_max_stok', '=', 'max_stok.kode_max_stok')
-            ->select(
-                'max_stok.kode_cabang',
-                ...$selectColumnsMaxstok
-            )
-            ->groupBy('max_stok.kode_cabang');
-
-        $subqueryPenjualan = DB::table('marketing_penjualan_detail')
-            ->join('produk_harga', 'marketing_penjualan_detail.kode_harga', '=', 'produk_harga.kode_harga')
-            ->join('marketing_penjualan', 'marketing_penjualan_detail.no_faktur', '=', 'marketing_penjualan.no_faktur')
-            ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
-            ->whereBetween('marketing_penjualan.tanggal', [
-                date('Y-m') . '-01',
-                $today
-            ])
-            ->select(
-                'salesman.kode_cabang',
-                ...$selectColumnsPenjualan
-            )
-            ->groupBy('salesman.kode_cabang');
-
-
-        $subquerySuratjalan = DB::table('gudang_jadi_mutasi_detail')
-            ->join('gudang_jadi_mutasi', 'gudang_jadi_mutasi_detail.no_mutasi', '=', 'gudang_jadi_mutasi.no_mutasi')
-            ->join('marketing_permintaan_kiriman', 'gudang_jadi_mutasi.no_permintaan', '=', 'marketing_permintaan_kiriman.no_permintaan')
-            ->joinSub($subqueryLastDate, 'subqueryLastDate', function ($join) {
-                $join->on('marketing_permintaan_kiriman.kode_cabang', '=', 'subqueryLastDate.kode_cabang');
-            })
-            ->whereBetween('gudang_jadi_mutasi.tanggal', [
-                DB::raw('subqueryLastDate.last_date'),
-                $today
-            ])
-            ->where('jenis_mutasi', 'SJ')
-            ->where('status_surat_jalan', 0)
-            ->select(
-                'marketing_permintaan_kiriman.kode_cabang',
-                ...$selectColumnsSuratjalangudang
-            )
-
-            ->groupBy('marketing_permintaan_kiriman.kode_cabang');
-        //dd($subquerySuratjalan);
-        // Query utama
-        $query = Cabang::query();
-
-        $query->leftJoinSub($subquerySaldoAwal, 'subquerySaldoAwal', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subquerySaldoAwal.kode_cabang');
-        });
-        $query->leftJoinSub($subqueryMutasi, 'subqueryMutasi', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subqueryMutasi.kode_cabang');
-        });
-        $query->leftJoinSub($subqueryDPB, 'subqueryDPB', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subqueryDPB.kode_cabang');
-        });
-
-        //Left Join ke Buffer Stok
-        $query->leftJoinSub($subqueryBuffer, 'subqueryBuffer', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subqueryBuffer.kode_cabang');
-        });
-
-        $query->leftJoinSub($subqueryMaxstok, 'subqueryMaxstok', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subqueryMaxstok.kode_cabang');
-        });
-
-        $query->leftJoinSub($subqueryPenjualan, 'subqueryPenjualan', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subqueryPenjualan.kode_cabang');
-        });
-
-        $query->leftJoinSub($subquerySuratjalan, 'subquerySuratjalan', function ($join) {
-            $join->on('cabang.kode_cabang', '=', 'subquerySuratjalan.kode_cabang');
-        });
-        $query->select('cabang.kode_cabang', 'cabang.nama_cabang', ...$selectColumns);
+        // Ambil daftar cabang aktif sesuai role
+        $cabangQuery = Cabang::where('status_aktif_cabang', 1)
+            ->select('kode_cabang', 'nama_cabang');
 
         if ($role == 'regional sales manager') {
-            $query->where('cabang.kode_regional', auth()->user()->kode_regional);
+            $cabangQuery->where('kode_regional', auth()->user()->kode_regional);
         }
 
         if ($role == 'manager gudang') {
-            $query->whereNotIn('cabang.kode_cabang', ['PST', 'PWK']);
+            $cabangQuery->whereNotIn('kode_cabang', ['PST', 'PWK']);
         }
 
-        $query->where('cabang.status_aktif_cabang', 1);
-        $query->get();
-        $results = $query->get();
+        $cabangs = $cabangQuery->get();
+        $cabangCodes = $cabangs->pluck('kode_cabang')->toArray();
 
+        // Tanggal saldo awal terakhir per cabang (GS)
+        $subqueryLastDate = DB::table('gudang_cabang_saldoawal')
+            ->select('kode_cabang', DB::raw('MAX(tanggal) as last_date'))
+            ->where('kondisi', 'GS')
+            ->when(!empty($cabangCodes), fn($q) => $q->whereIn('kode_cabang', $cabangCodes))
+            ->groupBy('kode_cabang');
+
+        $lastDates = (clone $subqueryLastDate)->pluck('last_date', 'kode_cabang');
+
+        $saldoMap = [];
+        $mutasiMap = [];
+        $dpbMap = [];
+        $bufferMap = [];
+        $maxMap = [];
+        $penjualanMap = [];
+
+        if (!empty($cabangCodes)) {
+            // 1. Saldo Awal Cabang
+            $saldoAwalRows = DB::table('gudang_cabang_saldoawal_detail as d')
+                ->join('gudang_cabang_saldoawal as h', 'd.kode_saldo_awal', '=', 'h.kode_saldo_awal')
+                ->joinSub($subqueryLastDate, 'ld', function ($join) {
+                    $join->on('h.kode_cabang', '=', 'ld.kode_cabang')
+                        ->on('h.tanggal', '=', 'ld.last_date');
+                })
+                ->where('h.kondisi', 'GS')
+                ->select('h.kode_cabang', 'd.kode_produk', DB::raw('SUM(d.jumlah) as total'))
+                ->groupBy('h.kode_cabang', 'd.kode_produk')
+                ->get();
+
+            foreach ($saldoAwalRows as $row) {
+                $saldoMap[$row->kode_cabang][$row->kode_produk] = (float) $row->total;
+            }
+
+            // 2. Mutasi Cabang (memanfaatkan index komposit kode_cabang + tanggal per cabang)
+            if ($lastDates->isNotEmpty()) {
+                $mutasiRows = DB::table('gudang_cabang_mutasi_detail as d')
+                    ->join('gudang_cabang_mutasi as h', 'd.no_mutasi', '=', 'h.no_mutasi')
+                    ->whereIn('h.jenis_mutasi', ['SJ', 'TI', 'TO', 'RG', 'RP', 'RK', 'PY'])
+                    ->where(function ($w) use ($lastDates, $today) {
+                        foreach ($lastDates as $cabang => $lastDate) {
+                            $w->orWhere(function ($sub) use ($cabang, $lastDate, $today) {
+                                $sub->where('h.kode_cabang', $cabang)
+                                    ->whereBetween('h.tanggal', [$lastDate, $today]);
+                            });
+                        }
+                    })
+                    ->select(
+                        'h.kode_cabang',
+                        'd.kode_produk',
+                        DB::raw('SUM(IF(h.in_out_good = "I", d.jumlah, 0)) - SUM(IF(h.in_out_good = "O", d.jumlah, 0)) as total')
+                    )
+                    ->groupBy('h.kode_cabang', 'd.kode_produk')
+                    ->get();
+
+                foreach ($mutasiRows as $row) {
+                    $mutasiMap[$row->kode_cabang][$row->kode_produk] = (float) $row->total;
+                }
+
+                // 3. DPB Cabang
+                $dpbRows = DB::table('gudang_cabang_dpb_detail as d')
+                    ->join('gudang_cabang_dpb as h', 'd.no_dpb', '=', 'h.no_dpb')
+                    ->join('salesman as s', 'h.kode_salesman', '=', 's.kode_salesman')
+                    ->joinSub($subqueryLastDate, 'ld', function ($join) {
+                        $join->on('s.kode_cabang', '=', 'ld.kode_cabang');
+                    })
+                    ->whereBetween('h.tanggal_ambil', [DB::raw('ld.last_date'), $today])
+                    ->select(
+                        's.kode_cabang',
+                        'd.kode_produk',
+                        DB::raw('SUM(d.jml_ambil) as ambil'),
+                        DB::raw('SUM(d.jml_kembali) as kembali')
+                    )
+                    ->groupBy('s.kode_cabang', 'd.kode_produk')
+                    ->get();
+
+                foreach ($dpbRows as $row) {
+                    $dpbMap[$row->kode_cabang][$row->kode_produk] = [
+                        'ambil' => (float) $row->ambil,
+                        'kembali' => (float) $row->kembali,
+                    ];
+                }
+            }
+
+            // 4. Buffer Stok
+            $bufferRows = DB::table('buffer_stok_detail as d')
+                ->join('buffer_stok as h', 'd.kode_buffer_stok', '=', 'h.kode_buffer_stok')
+                ->whereIn('h.kode_cabang', $cabangCodes)
+                ->select('h.kode_cabang', 'd.kode_produk', DB::raw('SUM(d.jumlah) as total'))
+                ->groupBy('h.kode_cabang', 'd.kode_produk')
+                ->get();
+
+            foreach ($bufferRows as $row) {
+                $bufferMap[$row->kode_cabang][$row->kode_produk] = (float) $row->total;
+            }
+
+            // 5. Max Stok
+            $maxRows = DB::table('max_stok_detail as d')
+                ->join('max_stok as h', 'd.kode_max_stok', '=', 'h.kode_max_stok')
+                ->whereIn('h.kode_cabang', $cabangCodes)
+                ->select('h.kode_cabang', 'd.kode_produk', DB::raw('SUM(d.jumlah) as total'))
+                ->groupBy('h.kode_cabang', 'd.kode_produk')
+                ->get();
+
+            foreach ($maxRows as $row) {
+                $maxMap[$row->kode_cabang][$row->kode_produk] = (float) $row->total;
+            }
+
+            // 6. Penjualan Bulan Berjalan
+            $penjualanRows = DB::table('marketing_penjualan_detail as d')
+                ->join('produk_harga as ph', 'd.kode_harga', '=', 'ph.kode_harga')
+                ->join('marketing_penjualan as h', 'd.no_faktur', '=', 'h.no_faktur')
+                ->join('salesman as s', 'h.kode_salesman', '=', 's.kode_salesman')
+                ->whereBetween('h.tanggal', [$startOfMonth, $today])
+                ->whereIn('s.kode_cabang', $cabangCodes)
+                ->select('s.kode_cabang', 'ph.kode_produk', DB::raw('SUM(d.jumlah) as total'))
+                ->groupBy('s.kode_cabang', 'ph.kode_produk')
+                ->get();
+
+            foreach ($penjualanRows as $row) {
+                $penjualanMap[$row->kode_cabang][$row->kode_produk] = (float) $row->total;
+            }
+        }
+
+        // Bentuk struktur objek per cabang sesuai kontrak view
+        $results = $cabangs->map(function ($cabang) use ($products, $saldoMap, $mutasiMap, $dpbMap, $bufferMap, $maxMap, $penjualanMap) {
+            $kodeCabang = $cabang->kode_cabang;
+            $item = (object) [
+                'kode_cabang' => $kodeCabang,
+                'nama_cabang' => $cabang->nama_cabang,
+            ];
+
+            foreach ($products as $produk) {
+                $k = $produk->kode_produk;
+                $item->{"saldo_$k"} = $saldoMap[$kodeCabang][$k] ?? 0;
+                $item->{"mutasi_$k"} = $mutasiMap[$kodeCabang][$k] ?? 0;
+                $item->{"ambil_$k"} = $dpbMap[$kodeCabang][$k]['ambil'] ?? 0;
+                $item->{"kembali_$k"} = $dpbMap[$kodeCabang][$k]['kembali'] ?? 0;
+                $item->{"buffer_$k"} = $bufferMap[$kodeCabang][$k] ?? 0;
+                $item->{"max_$k"} = $maxMap[$kodeCabang][$k] ?? 0;
+                $item->{"penjualan_$k"} = $penjualanMap[$kodeCabang][$k] ?? 0;
+            }
+
+            return $item;
+        });
+
+        // 7. Rekap Gudang Jadi (Pusat)
         $lastsaldo = Detailsaldoawalgudangjadi::join('gudang_jadi_saldoawal', 'gudang_jadi_saldoawal_detail.kode_saldo_awal', '=', 'gudang_jadi_saldoawal.kode_saldo_awal')
-            ->orderBy('tanggal', 'DESC')->first();
-
-
-
-        $subquerySaldoawalgudang = Detailsaldoawalgudangjadi::join('gudang_jadi_saldoawal', 'gudang_jadi_saldoawal_detail.kode_saldo_awal', '=', 'gudang_jadi_saldoawal.kode_saldo_awal')
-            ->where('gudang_jadi_saldoawal_detail.kode_saldo_awal', $lastsaldo->kode_saldo_awal)
-            ->select(
-                'gudang_jadi_saldoawal_detail.kode_produk',
-                'gudang_jadi_saldoawal_detail.jumlah as saldo_awal',
-            );
-
-
-        $subqueryMutasigudang = Detailmutasigudangjadi::join('gudang_jadi_mutasi', 'gudang_jadi_mutasi_detail.no_mutasi', '=', 'gudang_jadi_mutasi.no_mutasi')
-            ->whereBetween('gudang_jadi_mutasi.tanggal', [$lastsaldo->tanggal, $today])
-            ->select('gudang_jadi_mutasi_detail.kode_produk', DB::raw('SUM(IF(in_out="I",gudang_jadi_mutasi_detail.jumlah,0)) - SUM(IF(in_out="O",gudang_jadi_mutasi_detail.jumlah,0)) as sisa_mutasi'))
-            ->groupBy('gudang_jadi_mutasi_detail.kode_produk');
-
-
-
-        $rekapgudang = Produk::where('status_aktif_produk', 1)
-            //leftjoin ke tabel gudang_jadi_saldoawal_detail untuk mengambil Saldo Awal Terakhir Berdasarkan Tanggal
-            ->leftJoinSub($subquerySaldoawalgudang, 'subquerySaldoawalgudang', function ($join) {
-                $join->on('produk.kode_produk', '=', 'subquerySaldoawalgudang.kode_produk');
-            })
-            //Left Join ke Detail Mutasi Gudang Jadi
-            ->leftJoinSub($subqueryMutasigudang, 'subqueryMutasigudang', function ($join) {
-                $join->on('produk.kode_produk', '=', 'subqueryMutasigudang.kode_produk');
-            })
-            ->select($selectColumnsGudang)
+            ->orderBy('tanggal', 'DESC')
             ->first();
 
+        $gudangSaldo = [];
+        $gudangMutasi = [];
+        if ($lastsaldo) {
+            $gudangSaldo = DB::table('gudang_jadi_saldoawal_detail')
+                ->where('kode_saldo_awal', $lastsaldo->kode_saldo_awal)
+                ->pluck('jumlah', 'kode_produk')
+                ->toArray();
 
+            $gudangMutasi = DB::table('gudang_jadi_mutasi_detail as d')
+                ->join('gudang_jadi_mutasi as h', 'd.no_mutasi', '=', 'h.no_mutasi')
+                ->whereBetween('h.tanggal', [$lastsaldo->tanggal, $today])
+                ->select('d.kode_produk', DB::raw('SUM(IF(in_out="I", d.jumlah, 0)) - SUM(IF(in_out="O", d.jumlah, 0)) as sisa_mutasi'))
+                ->groupBy('d.kode_produk')
+                ->pluck('sisa_mutasi', 'kode_produk')
+                ->toArray();
+        }
+
+        $rekapgudang = new \stdClass();
+        foreach ($products as $produk) {
+            $k = $produk->kode_produk;
+            $rekapgudang->{"saldoakhir_$k"} = (float) ($gudangSaldo[$k] ?? 0) + (float) ($gudangMutasi[$k] ?? 0);
+        }
 
         $data['rekapgudang'] = $rekapgudang;
         $data['rekappersediaancabang'] = $results;
