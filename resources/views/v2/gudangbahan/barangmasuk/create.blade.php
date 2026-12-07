@@ -308,6 +308,8 @@
             });
         }
 
+        let rowIndex = 0;
+
         function addProduk() {
             const dataBarang = formCreate.find("#kode_barang :selected");
             const kode_barang = dataBarang.val();
@@ -323,26 +325,7 @@
                 return false;
             }
 
-            // Check if item already exists in table
-            let duplicate = false;
-            formCreate.find('#loaddetail input[name="kode_barang[]"]').each(function() {
-                if ($(this).val() === kode_barang) {
-                    duplicate = true;
-                    return false;
-                }
-            });
-
-            if (duplicate) {
-                Swal.fire({
-                    title: "Peringatan",
-                    text: "Barang sudah ada dalam daftar rincian!",
-                    icon: "warning",
-                    confirmButtonText: "OK"
-                });
-                return false;
-            }
-
-            const index = Math.floor(Math.random() * 100000);
+            const index = `${Date.now()}_${++rowIndex}`;
             const row = `
                 <tr id="index_${index}" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                     <td class="py-1.5 px-3 text-center font-bold font-mono-num text-[#284c9a]">
