@@ -46,6 +46,8 @@
             'pengirimandriver/*',
             'fpb',
             'fpb/*',
+            'fpbpengiriman',
+            'fpbpengiriman/*',
             'ajuanprogramikatan',
             'ajuanprogramikatan/*',
             'pencairanprogramikatan',
@@ -244,6 +246,15 @@
                     </a>
                 </li>
             @endcan
+
+            @canany(['fpb.index', 'pengirimandriver.index'])
+                <li class="menu-item {{ request()->is(['fpbpengiriman', 'fpbpengiriman/*']) ? 'active' : '' }}">
+                    <a href="{{ route('fpbpengiriman.index') }}" class="menu-link">
+                        <i class="menu-icon tf-icons ti ti-truck-delivery"></i>
+                        <div>FPB & Pengiriman</div>
+                    </a>
+                </li>
+            @endcanany
         </ul>
     </li>
 @endif

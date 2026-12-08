@@ -260,7 +260,7 @@ class FpbController extends Controller
         $fakturs = DB::table('marketing_fpb_faktur as ff')
             ->join('marketing_penjualan as mp', 'ff.no_faktur', '=', 'mp.no_faktur')
             ->join('pelanggan as p', 'mp.kode_pelanggan', '=', 'p.kode_pelanggan')
-            ->select('ff.no_faktur', 'mp.tanggal', 'p.nama_pelanggan')
+            ->select('ff.no_faktur', 'mp.tanggal', 'mp.kode_pelanggan', 'p.nama_pelanggan')
             ->where('ff.no_fpb', $no_fpb)
             ->orderBy('mp.tanggal')
             ->orderBy('ff.no_faktur')
@@ -281,7 +281,51 @@ class FpbController extends Controller
             ->orderBy('pr.kode_produk')
             ->get();
 
-        return view('v2.marketing.fpb.show', compact('fpb', 'fakturs', 'items'));
+        $pengirimanDriver = DB::table('marketing_pengiriman_driver')
+            ->where('keterangan', 'like', $no_fpb . '%')
+            ->select('no_pengiriman', 'tanggal', 'keterangan')
+            ->first();
+
+        $pengirimanProduk = collect();
+        $pengirimanRows = collect();
+        if ($pengirimanDriver) {
+            $pengirimanProduk = \App\Models\Produk::select('kode_produk', 'nama_produk')
+                ->where('status_aktif_produk', 1)
+                ->orderBy('urutan')
+                ->orderBy('kode_produk')
+                ->toBase()
+                ->get();
+
+            $details = DB::table('marketing_pengiriman_driver_detail as d')
+                ->leftJoin('pelanggan as p', 'd.kode_pelanggan', '=', 'p.kode_pelanggan')
+                ->select('d.no_urut', 'd.kode_pelanggan', 'p.nama_pelanggan', 'd.kode_produk', 'd.qty')
+                ->where('d.no_pengiriman', $pengirimanDriver->no_pengiriman)
+                ->orderBy('d.no_urut')
+                ->get();
+
+            $pengirimanRows = $details->groupBy('no_urut')->map(function ($group) {
+                $first = $group->first();
+                $qtyMap = [];
+                foreach ($group as $item) {
+                    $qtyMap[$item->kode_produk] = $item->qty;
+                }
+                return (object) [
+                    'no_urut' => $first->no_urut,
+                    'kode_pelanggan' => $first->kode_pelanggan,
+                    'nama_pelanggan' => $first->nama_pelanggan ?? $first->kode_pelanggan,
+                    'qty_map' => $qtyMap,
+                ];
+            });
+        }
+
+        return view('v2.marketing.fpb.show', compact(
+            'fpb',
+            'fakturs',
+            'items',
+            'pengirimanDriver',
+            'pengirimanProduk',
+            'pengirimanRows'
+        ));
     }
 
     public function edit($no_fpb)

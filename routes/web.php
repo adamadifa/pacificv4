@@ -123,6 +123,7 @@ use App\Http\Controllers\PenilaiankaryawanController;
 use App\Http\Controllers\PenjualanController;
 use App\Http\Controllers\PengirimanDriverController;
 use App\Http\Controllers\FpbController;
+use App\Http\Controllers\FpbPengirimanController;
 use App\Http\Controllers\PenyesuaiangudangcabangController;
 use App\Http\Controllers\PenyesuaianupahController;
 use App\Http\Controllers\PermintaankirimanController;
@@ -2345,6 +2346,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengirimandriver/{no_pengiriman}/show', 'show')->name('pengirimandriver.show')->can('pengirimandriver.index');
         Route::delete('/pengirimandriver/{no_pengiriman}/delete', 'destroy')->name('pengirimandriver.delete')->can('pengirimandriver.delete');
     });
+
+    Route::controller(FpbPengirimanController::class)
+        ->middleware('permission:fpb.index|pengirimandriver.index')
+        ->group(function () {
+            Route::get('/fpbpengiriman', 'index')->name('fpbpengiriman.index');
+            Route::get('/fpbpengiriman/getbycabang', 'getbycabang')->name('fpbpengiriman.getbycabang');
+            Route::get('/fpbpengiriman/getfaktur', 'getfaktur')->name('fpbpengiriman.getfaktur');
+            Route::post('/fpbpengiriman/store', 'store')->name('fpbpengiriman.store');
+        });
 
     //SFA
     Route::controller(SfaControler::class)->group(function () {
