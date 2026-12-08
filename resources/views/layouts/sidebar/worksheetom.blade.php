@@ -228,33 +228,6 @@
                     </a>
                 </li>
             @endcan
-
-            @can('pengirimandriver.index')
-                <li class="menu-item {{ request()->is(['pengirimandriver', 'pengirimandriver/*']) ? 'active' : '' }}">
-                    <a href="{{ route('pengirimandriver.index') }}" class="menu-link">
-                        <i class="menu-icon tf-icons ti ti-truck"></i>
-                        <div>Pengiriman Driver</div>
-                    </a>
-                </li>
-            @endcan
-
-            @can('fpb.index')
-                <li class="menu-item {{ request()->is(['fpb', 'fpb/*']) ? 'active' : '' }}">
-                    <a href="{{ route('fpb.index') }}" class="menu-link">
-                        <i class="menu-icon tf-icons ti ti-clipboard-list"></i>
-                        <div>FPB</div>
-                    </a>
-                </li>
-            @endcan
-
-            @canany(['fpb.index', 'pengirimandriver.index'])
-                <li class="menu-item {{ request()->is(['fpbpengiriman', 'fpbpengiriman/*']) ? 'active' : '' }}">
-                    <a href="{{ route('fpbpengiriman.index') }}" class="menu-link">
-                        <i class="menu-icon tf-icons ti ti-truck-delivery"></i>
-                        <div>FPB & Pengiriman</div>
-                    </a>
-                </li>
-            @endcanany
         </ul>
     </li>
 @endif

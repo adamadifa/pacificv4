@@ -31,6 +31,9 @@
         </div>
     </div>
 
+    <!-- NAVIGATION TABS -->
+    @include('v2.layouts.navigation_targetkomisi')
+
     <!-- FILTER SECTION (NO-LABEL, COMPACT, ROUNDED-LG, H-[34PX]) -->
     <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 shadow-2xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">

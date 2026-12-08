@@ -26,6 +26,9 @@
         @endcan
     </div>
 
+    <!-- NAVIGATION TABS -->
+    @include('v2.layouts.navigation_targetkomisi')
+
     <!-- FILTER BAR (NO-LABEL COMPACT V2) -->
     <form action="{{ route('pengirimandriver.index') }}" method="GET"
         class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-3">
