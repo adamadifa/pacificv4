@@ -354,9 +354,32 @@
             });
         }
 
-        function generatenodpb() {
+        function updatePrefixState(kodeCabang, forceDefaultPst) {
+            const $prefix = $form.find("#no_dpb_format");
+            if (kodeCabang === 'PST') {
+                $prefix.prop('readonly', false)
+                    .removeClass('bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed select-none')
+                    .addClass('bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100');
+                if (forceDefaultPst || !$prefix.val()) {
+                    $prefix.val('PST');
+                }
+                return true;
+            } else {
+                $prefix.prop('readonly', true)
+                    .removeClass('bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100')
+                    .addClass('bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed select-none');
+                return false;
+            }
+        }
+
+        function generatenodpb(forceDefaultPst = false) {
             const kodeCabang = $form.find("#kode_cabang").val();
             const tanggal = $form.find("#tanggal_ambil").val();
+
+            if (updatePrefixState(kodeCabang, forceDefaultPst)) {
+                return;
+            }
+
             $.ajax({
                 type: 'POST',
                 url: '/dpb/generatenodpb',
@@ -373,21 +396,21 @@
         }
 
         $form.find("#tanggal_ambil").on('change', function() {
-            generatenodpb();
+            generatenodpb(false);
         });
 
         $form.find("#kode_cabang").on('change', function() {
             getsalesmanbyCabang();
             getkendaraanbyCabang();
             getdriverhelperbyCabang();
-            generatenodpb();
+            generatenodpb(true);
         });
 
         // Trigger initial load
         getsalesmanbyCabang();
         getkendaraanbyCabang();
         getdriverhelperbyCabang();
-        generatenodpb();
+        generatenodpb(true);
 
         // Validation helpers
         function setFieldError($input, message) {
@@ -441,6 +464,7 @@
             let hasError = false;
             let $firstError = null;
 
+            const $noDpbFormat = $form.find('#no_dpb_format');
             const $noDpb = $form.find('#no_dpb');
             const $tanggalAmbil = $form.find('#tanggal_ambil');
             const $kodeCabang = $form.find('#kode_cabang');
@@ -448,10 +472,10 @@
             const $kodeKendaraan = $form.find('#kode_kendaraan');
             const $tujuan = $form.find('#tujuan');
 
-            if (!$noDpb.val()) {
-                setFieldError($noDpb, 'Nomor DPB wajib diisi');
+            if (!$noDpbFormat.val() || !$noDpb.val()) {
+                setFieldError($noDpb, !$noDpbFormat.val() ? 'Prefix DPB wajib diisi' : 'Nomor DPB wajib diisi');
                 hasError = true;
-                if (!$firstError) $firstError = $noDpb;
+                if (!$firstError) $firstError = !$noDpbFormat.val() ? $noDpbFormat : $noDpb;
             }
 
             if (!$tanggalAmbil.val()) {

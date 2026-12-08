@@ -1196,7 +1196,7 @@ class SfaControler extends Controller
             }
 
 
-            if ($faktur->jenis_transaksi == "K" && $faktur->print == '0') {
+            if ($faktur->jenis_transaksi == "K") {
                 $printer->setJustification(Printer::JUSTIFY_CENTER);
                 //$printer->selectPrintMode(Printer::MODE_DOUBLE_WIDTH);
                 $printer->text("\n");

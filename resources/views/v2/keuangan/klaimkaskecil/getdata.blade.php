@@ -15,6 +15,11 @@
         <table class="w-full text-left text-xs whitespace-nowrap" id="tableGetDataKlaim">
             <thead class="bg-[#1e3a78] text-white/90 sticky top-0 z-20">
                 <tr>
+                    <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-center w-14">
+                        <div class="flex items-center justify-center gap-1">
+                            <input type="checkbox" id="checkAllKaskecil" class="rounded border-slate-300 dark:border-slate-700 text-[#284c9a] focus:ring-0 focus:outline-hidden w-3.5 h-3.5 cursor-pointer" title="Pilih Semua">
+                        </div>
+                    </th>
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-center w-10">NO</th>
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-center">TANGGAL</th>
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-center">NO. BUKTI</th>
@@ -23,18 +28,13 @@
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-right">PENERIMAAN</th>
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-right">PENGELUARAN</th>
                     <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-right">SALDO</th>
-                    <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-center w-14">
-                        <div class="flex items-center justify-center gap-1">
-                            <input type="checkbox" id="checkAllKaskecil" class="rounded border-slate-300 dark:border-slate-700 text-[#284c9a] focus:ring-0 focus:outline-hidden w-3.5 h-3.5 cursor-pointer" title="Pilih Semua">
-                        </div>
-                    </th>
                 </tr>
                 <tr class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold border-t border-slate-200 dark:border-slate-700">
+                    <td></td>
                     <td colspan="7" class="py-1.5 px-3 uppercase text-[11px]">SALDO AWAL</td>
                     <td class="py-1.5 px-3 text-right font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
                         {{ $saldoawal != null ? formatAngka($saldoawal->saldo_awal) : 0 }}
                     </td>
-                    <td></td>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
@@ -53,6 +53,18 @@
                         $hasKlaim = !empty($d->kode_klaim);
                     @endphp
                     <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition {{ $hasKlaim ? 'bg-emerald-50/20 dark:bg-emerald-950/20' : '' }}">
+                        <td class="py-1.5 px-3 text-center">
+                            @if ($hasKlaim)
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" title="Sudah Masuk Klaim">
+                                    {{ $d->kode_klaim }}
+                                </span>
+                            @else
+                                <div class="flex items-center justify-center">
+                                    <input type="checkbox" name="id_kaskecil[]" value="{{ $d->id }}"
+                                        class="item-checkbox rounded border-slate-300 dark:border-slate-700 text-[#284c9a] focus:ring-0 focus:outline-hidden w-3.5 h-3.5 cursor-pointer">
+                                </div>
+                            @endif
+                        </td>
                         <td class="py-1.5 px-3 text-center font-mono-num text-slate-500">
                             {{ $loop->iteration }}
                         </td>
@@ -78,18 +90,6 @@
                         <td class="py-1.5 px-3 text-right font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
                             {{ formatAngka($saldo) }}
                         </td>
-                        <td class="py-1.5 px-3 text-center">
-                            @if ($hasKlaim)
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" title="Sudah Masuk Klaim">
-                                    {{ $d->kode_klaim }}
-                                </span>
-                            @else
-                                <div class="flex items-center justify-center">
-                                    <input type="checkbox" name="id_kaskecil[]" value="{{ $d->id }}"
-                                        class="item-checkbox rounded border-slate-300 dark:border-slate-700 text-[#284c9a] focus:ring-0 focus:outline-hidden w-3.5 h-3.5 cursor-pointer">
-                                </div>
-                            @endif
-                        </td>
                     </tr>
                 @empty
                     <tr>
@@ -105,11 +105,11 @@
             @if (count($kaskecil) > 0)
                 <tfoot class="bg-[#1e3a78] text-white font-bold sticky bottom-0 z-20">
                     <tr>
+                        <td></td>
                         <td colspan="5" class="py-2 px-3 text-center uppercase text-[11px]">TOTAL</td>
                         <td class="py-2 px-3 text-right font-mono-num text-xs text-emerald-300">{{ formatAngka($total_penerimaan) }}</td>
                         <td class="py-2 px-3 text-right font-mono-num text-xs text-rose-300">{{ formatAngka($total_pengeluaran) }}</td>
                         <td class="py-2 px-3 text-right font-mono-num text-xs text-white font-black">{{ formatAngka($saldo) }}</td>
-                        <td></td>
                     </tr>
                 </tfoot>
             @endif

@@ -188,6 +188,47 @@ class LaporankeuanganController extends Controller
             }
             $query->groupBy('keuangan_ledger.kode_akun', 'nama_akun');
             $data['ledger'] = $query->get();
+
+            // Rekap All Akun Per Ledger jika Semua Ledger dipilih
+            $data['ledgerPerBank'] = collect();
+            if (empty($request->kode_bank_ledger)) {
+                $queryPerBank = Ledger::query();
+                $queryPerBank->select(
+                    'keuangan_ledger.kode_bank',
+                    'bank.nama_bank',
+                    'bank.no_rekening',
+                    'keuangan_ledger.kode_akun',
+                    'coa.nama_akun',
+                    DB::raw('SUM(IF(debet_kredit="D",jumlah,0)) as jmldebet'),
+                    DB::raw('SUM(IF(debet_kredit="K",jumlah,0)) as jmlkredit')
+                );
+                $queryPerBank->join('coa', 'keuangan_ledger.kode_akun', '=', 'coa.kode_akun');
+                $queryPerBank->join('bank', 'keuangan_ledger.kode_bank', '=', 'bank.kode_bank');
+                $queryPerBank->whereBetween('keuangan_ledger.tanggal', [$request->dari, $request->sampai]);
+
+                if ($user->hasRole(['admin pajak', 'rom'])) {
+                    $queryPerBank->where(function ($q) {
+                        $q->where('bank.kode_cabang', '!=', 'PST')
+                            ->orWhereIn(DB::raw('LEFT(keuangan_ledger.kode_akun, 2)'), ['5-', '6-', '7-', '8-', '9-']);
+                    });
+                }
+
+                if (in_array($user->id, $staff_keuangan_cabang)) {
+                    $queryPerBank->where('bank.kode_cabang', '!=', 'PST');
+                }
+
+                $queryPerBank->groupBy(
+                    'keuangan_ledger.kode_bank',
+                    'bank.nama_bank',
+                    'bank.no_rekening',
+                    'keuangan_ledger.kode_akun',
+                    'coa.nama_akun'
+                );
+                $queryPerBank->orderBy('bank.nama_bank');
+                $queryPerBank->orderBy('keuangan_ledger.kode_akun');
+                $data['ledgerPerBank'] = $queryPerBank->get()->groupBy('kode_bank');
+            }
+
             if (isset($_POST['exportButton'])) {
                 header("Content-type: application/vnd-ms-excel");
                 // Mendefinisikan nama file ekspor "-SahabatEkspor.xls"

@@ -294,10 +294,11 @@
 <!-- ================= MODAL BUAT KLAIM (STATIC BACKDROP) ================= -->
 <div id="modalKlaim" class="fixed inset-0 z-50 hidden">
     <div id="modalKlaimBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto">
-        <div id="modalKlaimDialog" class="relative w-full max-w-5xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all duration-150">
+    <div class="fixed inset-0 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div id="modalKlaimDialog" style="max-width: 96vw; max-height: 92vh;"
+            class="relative w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all duration-150 overflow-hidden">
             <!-- Modal Header -->
-            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
                 <div class="flex items-center gap-2">
                     <i data-lucide="clipboard-list" class="w-4 h-4 text-[#284c9a] dark:text-blue-400"></i>
                     <h5 id="modalKlaimTitle" class="text-sm font-bold text-slate-800 dark:text-slate-100">Buat Pengajuan Klaim Kas Kecil</h5>
@@ -308,7 +309,7 @@
                 </button>
             </div>
             <!-- Modal Body -->
-            <div id="modalKlaimContent" class="p-4 sm:p-5"></div>
+            <div id="modalKlaimContent" class="p-4 sm:p-5 overflow-y-auto flex-1"></div>
         </div>
     </div>
 </div>

@@ -10,7 +10,7 @@
                 <i data-lucide="landmark" class="w-4 h-4"></i>
             </div>
             <select name="kode_bank_ledger" id="kode_bank_ledgers" class="select2Kodebankledgers w-full">
-                <option value="">Ledger</option>
+                <option value="">Semua Ledger</option>
                 @foreach ($bank as $d)
                     <option {{ Request('kode_bank_search') == $d->kode_bank ? 'selected' : '' }} value="{{ $d->kode_bank }}">
                         {{ $d->nama_bank }} ({{ $d->no_rekening }})
@@ -125,7 +125,7 @@
         $form.find('.flatpickr-date').flatpickr({ dateFormat: 'Y-m-d' });
 
         if ($.fn.select2) {
-            $form.find('.select2Kodebankledgers').select2({ placeholder: 'Ledger', allowClear: true, dropdownCssClass: 'select2-dropdown-v2' });
+            $form.find('.select2Kodebankledgers').select2({ placeholder: 'Semua Ledger', allowClear: true, dropdownCssClass: 'select2-dropdown-v2' });
             $form.find('.select2Kodeakundari').select2({ placeholder: 'Semua Akun', allowClear: true, dropdownCssClass: 'select2-dropdown-v2' });
             $form.find('.select2Kodeakunsampai').select2({ placeholder: 'Semua Akun', allowClear: true, dropdownCssClass: 'select2-dropdown-v2' });
         }
