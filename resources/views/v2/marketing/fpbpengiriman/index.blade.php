@@ -38,7 +38,7 @@
     <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 shadow-2xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
             <!-- Tanggal (1 Tanggal) -->
-            <div class="lg:col-span-3 relative">
+            <div class="lg:col-span-2 relative">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
                     <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                 </div>
@@ -48,7 +48,7 @@
 
             <!-- Cabang -->
             @if ($canSelectAllCabang)
-                <div class="lg:col-span-3 relative">
+                <div class="lg:col-span-2 relative">
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                         <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
                     </div>
@@ -61,7 +61,7 @@
                 </div>
             @else
                 <input type="hidden" id="filter_cabang" value="{{ $userCabang }}">
-                <div class="lg:col-span-3 relative">
+                <div class="lg:col-span-2 relative">
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
                         <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
                     </div>
@@ -71,7 +71,7 @@
             @endif
 
             <!-- Salesman (Bisa All Salesman) -->
-            <div class="lg:col-span-4 relative">
+            <div class="lg:col-span-3 relative">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                     <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
                 </div>
@@ -79,6 +79,19 @@
                     <option value="">Semua Salesman</option>
                     @foreach ($salesman as $s)
                         <option value="{{ $s->kode_salesman }}">{{ $s->kode_salesman }} - {{ $s->nama_salesman }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Wilayah (Bisa All Wilayah) -->
+            <div class="lg:col-span-3 relative">
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                </div>
+                <select id="filter_wilayah" class="select2-filter w-full h-[34px] pl-9 pr-7 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+                    <option value="">Semua Wilayah</option>
+                    @foreach ($wilayah as $w)
+                        <option value="{{ $w->kode_wilayah }}">{{ $w->nama_wilayah }}</option>
                     @endforeach
                 </select>
             </div>
@@ -95,7 +108,7 @@
     </div>
 
     <!-- DATA TABLE CARD -->
-    @php $totalCols = 5 + count($produk); @endphp
+    @php $totalCols = 6 + count($produk); @endphp
     <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse whitespace-nowrap" id="tableFakturPenjualan">
@@ -124,6 +137,7 @@
                         <th class="py-2 px-3">Salesman</th>
                         <th class="py-2 px-3">Kode Pelanggan</th>
                         <th class="py-2 px-3 min-w-[200px]">Nama Pelanggan</th>
+                        <th class="py-2 px-3 min-w-[140px]">Wilayah</th>
                         @foreach ($produk as $pr)
                             <th class="py-2 px-2.5 text-right font-mono-num" title="{{ $pr->nama_produk }}">{{ $pr->kode_produk }}</th>
                         @endforeach
@@ -300,7 +314,10 @@
                 width: '100%',
                 allowClear: true,
                 placeholder: function() {
-                    return $(this).attr('id') === 'filter_cabang' ? 'Pilih Cabang' : 'Semua Salesman';
+                    const id = $(this).attr('id');
+                    if (id === 'filter_cabang') return 'Pilih Cabang';
+                    if (id === 'filter_wilayah') return 'Semua Wilayah';
+                    return 'Semua Salesman';
                 }
             });
 
@@ -364,10 +381,11 @@
             clearFieldError($(this));
         });
 
-        // Update pilihan cabang -> load salesman, driver, helper, kendaraan
+        // Update pilihan cabang -> load salesman, wilayah, driver, helper, kendaraan
         function loadMasterByCabang(kodeCabang) {
             if (!kodeCabang) {
                 $('#filter_salesman').html('<option value="">Semua Salesman</option>').trigger('change');
+                $('#filter_wilayah').html('<option value="">Semua Wilayah</option>').trigger('change');
                 masterDrivers = [];
                 masterHelpers = [];
                 masterKendaraan = [];
@@ -380,6 +398,12 @@
                     optSales += `<option value="${s.kode_salesman}">${s.kode_salesman} - ${s.nama_salesman}</option>`;
                 });
                 $('#filter_salesman').html(optSales).trigger('change');
+
+                let optWilayah = '<option value="">Semua Wilayah</option>';
+                (res.wilayah || []).forEach(w => {
+                    optWilayah += `<option value="${w.kode_wilayah}">${w.nama_wilayah}</option>`;
+                });
+                $('#filter_wilayah').html(optWilayah).trigger('change');
 
                 masterDrivers = res.drivers || [];
                 masterHelpers = res.helpers || [];
@@ -408,7 +432,8 @@
             const tanggal = $('#filter_tanggal').val();
             const kodeCabang = $('#filter_cabang').val();
             const kodeSalesman = $('#filter_salesman').val();
-            const totalCols = 5 + produkList.length;
+            const kodeWilayah = $('#filter_wilayah').val();
+            const totalCols = 6 + produkList.length;
 
             if (!kodeCabang) {
                 $('#tbodyFaktur').html(`
@@ -438,7 +463,8 @@
             $.get("{{ route('fpbpengiriman.getfaktur') }}", {
                 tanggal: tanggal,
                 kode_cabang: kodeCabang,
-                kode_salesman: kodeSalesman
+                kode_salesman: kodeSalesman,
+                kode_wilayah: kodeWilayah
             }, function(res) {
                 const fakturs = res.fakturs || [];
                 fakturDataMap = {};
@@ -496,6 +522,7 @@
                             <td class="py-1.5 px-3 text-slate-700 dark:text-slate-300">${f.nama_salesman}</td>
                             <td class="py-1.5 px-3 font-mono-num font-semibold text-slate-700 dark:text-slate-300">${f.kode_pelanggan}</td>
                             <td class="py-1.5 px-3 text-slate-800 dark:text-slate-100 font-medium">${f.nama_pelanggan}</td>
+                            <td class="py-1.5 px-3 text-slate-600 dark:text-slate-300">${f.nama_wilayah || '-'}</td>
                             ${produkCells}
                         </tr>
                     `;
@@ -597,8 +624,7 @@
                 const num = idx + 1;
                 const tIdx = $(this).data('team-index');
                 $(this).find('.tim-title').text(`Tim Pengiriman #${num}`);
-                $(this).find('.tim-table-title').text(`Rincian Pengiriman per Pelanggan — Tim #${num}`);
-                $(this).find('.tim-subtotal-label').text(`Total Pengiriman Tim #${num}`);
+                $(this).find('.tim-table-title').text(`Rincian Qty Pengiriman — Tim #${num}`);
                 $(`.tim-tab-btn[data-team-index="${tIdx}"] .tim-tab-label`).text(`Tim Pengiriman #${num}`);
             });
         }
@@ -608,64 +634,48 @@
             const { optDriver, optHelper, optKendaraan } = buildTeamOptions();
             const isFirstTeam = $('.tim-card').length === 0;
 
-            // Hitung sisa per pelanggan jika prefillMode === 'remaining'
+            // Hitung sisa total per produk jika prefillMode === 'remaining'
             const allocatedMap = {};
             if (prefillMode === 'remaining') {
-                modalPelangganOrder.forEach(kodePel => {
-                    allocatedMap[kodePel] = {};
-                    produkList.forEach(kp => {
-                        let sumAllocated = 0;
-                        $(`.tim-card .input-qty-kirim[data-pelanggan="${kodePel}"][data-produk="${kp}"]`).each(function() {
-                            sumAllocated += parseFloat($(this).val()) || 0;
-                        });
-                        allocatedMap[kodePel][kp] = sumAllocated;
+                produkList.forEach(kp => {
+                    let sumAllocated = 0;
+                    $(`.tim-card .input-qty-kirim[data-produk="${kp}"]`).each(function() {
+                        sumAllocated += parseFloat($(this).val()) || 0;
                     });
+                    allocatedMap[kp] = sumAllocated;
                 });
             }
 
             let headerProdukCols = '';
-            let footerProdukCols = '';
+            let inputsHtml = '';
             produkList.forEach(kp => {
                 headerProdukCols += `<th class="py-2 px-2 text-center font-mono-num" style="min-width: 74px; width: 74px;">${kp}</th>`;
-                footerProdukCols += `<td class="py-2 px-2 text-center text-[#284c9a] dark:text-blue-400" id="teamTotal_${tIdx}_${kp}"></td>`;
-            });
 
-            let rowsHtml = '';
-            modalPelangganOrder.forEach(kodePel => {
-                const pel = modalPelangganMap[kodePel];
-                let inputsHtml = '';
-                produkList.forEach(kp => {
-                    const baseQty = pel.qty_by_produk[kp] || 0;
-                    let qty = 0;
-                    if (prefillMode === 'full') {
-                        qty = baseQty;
-                    } else if (prefillMode === 'remaining') {
-                        qty = Math.max(0, Math.round((baseQty - (allocatedMap[kodePel][kp] || 0)) * 100) / 100);
-                    }
-                    inputsHtml += `
-                        <td class="py-1 px-1.5" style="min-width: 74px;">
-                            <input type="number" step="0.01" min="0"
-                                name="teams[${tIdx}][rows][${kodePel}][produk][${kp}]"
-                                value="${qty > 0 ? formatNum(qty) : ''}"
-                                data-pelanggan="${kodePel}"
-                                data-produk="${kp}"
-                                style="min-width: 64px; height: 30px;"
-                                class="input-qty-kirim ${qty > 0 ? 'qty-filled' : ''} w-full px-2 text-right text-xs font-bold font-mono-num rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
-                        </td>
-                    `;
-                });
+                const baseQty = modalRekapTotals[kp] || 0;
+                let qty = 0;
+                if (prefillMode === 'full') {
+                    qty = baseQty;
+                } else if (prefillMode === 'remaining') {
+                    qty = Math.max(0, Math.round((baseQty - (allocatedMap[kp] || 0)) * 100) / 100);
+                }
 
-                rowsHtml += `
-                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                        <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
-                            ${pel.kode_pelanggan}
-                            <input type="hidden" name="teams[${tIdx}][rows][${kodePel}][kode_pelanggan]" value="${pel.kode_pelanggan}">
-                        </td>
-                        <td class="py-1.5 px-3 text-slate-800 dark:text-slate-100 font-medium">${pel.nama_pelanggan}</td>
-                        ${inputsHtml}
-                    </tr>
+                inputsHtml += `
+                    <td class="py-1.5 px-1.5" style="min-width: 74px;">
+                        <input type="number" step="0.01" min="0"
+                            name="teams[${tIdx}][produk][${kp}]"
+                            value="${qty > 0 ? formatNum(qty) : ''}"
+                            data-produk="${kp}"
+                            style="min-width: 64px; height: 30px;"
+                            class="input-qty-kirim ${qty > 0 ? 'qty-filled' : ''} w-full px-2 text-right text-xs font-bold font-mono-num rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </td>
                 `;
             });
+
+            const rowsHtml = `
+                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    ${inputsHtml}
+                </tr>
+            `;
 
             const removeBtnHtml = isFirstTeam ? '' : `
                 <button type="button" class="btnRemoveTeam inline-flex items-center gap-1 h-[28px] px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 text-[11px] font-bold transition cursor-pointer">
@@ -752,28 +762,20 @@
                         </div>
                     </div>
 
-                    <!-- Tabel Pengiriman per Pelanggan -->
+                    <!-- Tabel Input Total Qty Pengiriman per Produk -->
                     <div class="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
                         <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
                             <thead>
                                 <tr class="bg-[#284c9a] text-white">
-                                    <th colspan="${2 + produkList.length}" class="tim-table-title px-3.5 py-2 text-xs font-bold">
-                                        Rincian Pengiriman per Pelanggan
+                                    <th colspan="${produkList.length}" class="tim-table-title px-3.5 py-2 text-xs font-bold">
+                                        Rincian Qty Pengiriman
                                     </th>
                                 </tr>
                                 <tr class="bg-[#1e3a78] text-[11px] font-bold uppercase tracking-wider text-white/90">
-                                    <th class="py-2 px-3">Kode Pelanggan</th>
-                                    <th class="py-2 px-3" style="min-width: 220px;">Nama Pelanggan</th>
                                     ${headerProdukCols}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${rowsHtml}</tbody>
-                            <tfoot>
-                                <tr class="bg-slate-100 dark:bg-slate-800/80 font-black text-slate-800 dark:text-slate-100 font-mono-num">
-                                    <td colspan="2" class="tim-subtotal-label py-2 px-3 text-right text-[11px] uppercase tracking-wider">Total Pengiriman Tim</td>
-                                    ${footerProdukCols}
-                                </tr>
-                            </tfoot>
                         </table>
                     </div>
                 </div>

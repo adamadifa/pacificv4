@@ -59,44 +59,23 @@
             <table class="w-full text-left border-collapse whitespace-nowrap">
                 <thead>
                     <tr class="bg-[#1e3a78]">
-                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">No</th>
-                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Kode Pelanggan</th>
-                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Nama Toko / Pelanggan</th>
                         @foreach ($produk as $p)
                             <th class="py-2 px-2 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center" title="{{ $p->nama_produk }}">{{ $p->kode_produk }}</th>
                         @endforeach
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs text-slate-700 dark:text-slate-200">
-                    @php $colTotals = []; @endphp
-                    @foreach ($rows as $r)
-                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                            <td class="py-1.5 px-3 text-center font-mono-num font-bold">{{ $r->no_urut }}</td>
-                            <td class="py-1.5 px-3 font-mono-num text-[#284c9a] dark:text-blue-400 font-bold">{{ $r->kode_pelanggan }}</td>
-                            <td class="py-1.5 px-3 font-semibold">{{ strtoupper($r->nama_pelanggan) }}</td>
-                            @foreach ($produk as $p)
-                                @php
-                                    $qty = $r->qty_map[$p->kode_produk] ?? null;
-                                    $colTotals[$p->kode_produk] = ($colTotals[$p->kode_produk] ?? 0) + (float) ($qty ?? 0);
-                                @endphp
-                                <td class="py-1.5 px-2 text-center font-mono-num">
-                                    {{ $qty !== null ? rtrim(rtrim(number_format((float) $qty, 2, ',', '.'), '0'), ',') : '' }}
-                                </td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700">
-                        <td colspan="3" class="py-2 px-3 text-xs font-black text-slate-700 dark:text-slate-200 text-right uppercase">Total</td>
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                         @foreach ($produk as $p)
-                            @php $t = $colTotals[$p->kode_produk] ?? 0; @endphp
-                            <td class="py-2 px-2 text-center font-mono-num text-xs font-black text-[#284c9a] dark:text-blue-400">
-                                {{ $t > 0 ? rtrim(rtrim(number_format($t, 2, ',', '.'), '0'), ',') : '0' }}
+                            @php
+                                $qty = $qtyMap[$p->kode_produk] ?? 0;
+                            @endphp
+                            <td class="py-2 px-2 text-center font-mono-num {{ $qty > 0 ? 'font-black text-[#284c9a] dark:text-blue-400' : 'text-slate-300 dark:text-slate-600' }}">
+                                {{ $qty > 0 ? rtrim(rtrim(number_format((float) $qty, 2, ',', '.'), '0'), ',') : '0' }}
                             </td>
                         @endforeach
                     </tr>
-                </tfoot>
+                </tbody>
             </table>
         </div>
     </div>

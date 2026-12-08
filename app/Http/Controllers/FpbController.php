@@ -287,7 +287,7 @@ class FpbController extends Controller
             ->first();
 
         $pengirimanProduk = collect();
-        $pengirimanRows = collect();
+        $pengirimanQtyMap = [];
         if ($pengirimanDriver) {
             $pengirimanProduk = \App\Models\Produk::select('kode_produk', 'nama_produk')
                 ->where('status_aktif_produk', 1)
@@ -297,25 +297,14 @@ class FpbController extends Controller
                 ->get();
 
             $details = DB::table('marketing_pengiriman_driver_detail as d')
-                ->leftJoin('pelanggan as p', 'd.kode_pelanggan', '=', 'p.kode_pelanggan')
-                ->select('d.no_urut', 'd.kode_pelanggan', 'p.nama_pelanggan', 'd.kode_produk', 'd.qty')
+                ->select('d.kode_produk', 'd.qty')
                 ->where('d.no_pengiriman', $pengirimanDriver->no_pengiriman)
                 ->orderBy('d.no_urut')
                 ->get();
 
-            $pengirimanRows = $details->groupBy('no_urut')->map(function ($group) {
-                $first = $group->first();
-                $qtyMap = [];
-                foreach ($group as $item) {
-                    $qtyMap[$item->kode_produk] = $item->qty;
-                }
-                return (object) [
-                    'no_urut' => $first->no_urut,
-                    'kode_pelanggan' => $first->kode_pelanggan,
-                    'nama_pelanggan' => $first->nama_pelanggan ?? $first->kode_pelanggan,
-                    'qty_map' => $qtyMap,
-                ];
-            });
+            foreach ($details as $item) {
+                $pengirimanQtyMap[$item->kode_produk] = ($pengirimanQtyMap[$item->kode_produk] ?? 0) + (float) $item->qty;
+            }
         }
 
         return view('v2.marketing.fpb.show', compact(
@@ -324,7 +313,7 @@ class FpbController extends Controller
             'items',
             'pengirimanDriver',
             'pengirimanProduk',
-            'pengirimanRows'
+            'pengirimanQtyMap'
         ));
     }
 

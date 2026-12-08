@@ -127,62 +127,33 @@
             <div class="bg-[#284c9a] px-3.5 py-2 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <i data-lucide="table" class="w-3.5 h-3.5 text-blue-200"></i>
-                    <h4 class="text-xs font-bold text-white uppercase tracking-wider">Rincian Produk Dikirim</h4>
+                    <h4 class="text-xs font-bold text-white uppercase tracking-wider">Rincian Total Qty Produk Dikirim</h4>
                 </div>
-                <button type="button" id="btnAddRow"
-                    class="h-[28px] px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1 transition">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Tambah Baris</span>
-                </button>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse whitespace-nowrap" id="tableWorksheet">
                     <thead>
                         <tr class="bg-[#1e3a78]">
-                            <th class="py-2 px-2.5 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center w-10">No</th>
-                            <th class="py-2 px-2.5 text-[11px] font-bold uppercase tracking-wider text-white/90 min-w-[230px]">Toko / Pelanggan</th>
                             @foreach ($produk as $p)
                                 <th class="py-2 px-1.5 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center min-w-[58px]"
                                     title="{{ $p->nama_produk }}">
                                     {{ $p->kode_produk }}
                                 </th>
                             @endforeach
-                            <th class="py-2 px-2 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center w-10">Hapus</th>
                         </tr>
                     </thead>
                     <tbody id="worksheetBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                        @for ($i = 0; $i < 5; $i++)
-                            <tr class="worksheet-row hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                                <td class="py-1.5 px-2.5 text-center font-mono-num font-bold text-slate-500 row-number">{{ $i + 1 }}</td>
-                                <td class="py-1.5 px-2">
-                                    <select name="rows[{{ $i }}][kode_pelanggan]" class="select2Pelanggan w-full"></select>
-                                </td>
-                                @foreach ($produk as $p)
-                                    <td class="py-1.5 px-1">
-                                        <input type="text" inputmode="decimal" name="rows[{{ $i }}][produk][{{ $p->kode_produk }}]"
-                                            class="qty-input w-14 h-[30px] px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-num text-center text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#284c9a]"
-                                            data-kode="{{ $p->kode_produk }}">
-                                    </td>
-                                @endforeach
-                                <td class="py-1.5 px-2 text-center">
-                                    <button type="button" class="btn-remove-row w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-600 hover:bg-rose-100 inline-flex items-center justify-center transition">
-                                        <i data-lucide="x" class="w-3 h-3"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        @endfor
-                    </tbody>
-                    <tfoot>
-                        <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700">
-                            <td colspan="2" class="py-2 px-3 text-xs font-black text-slate-700 dark:text-slate-200 text-right uppercase">Total</td>
+                        <tr class="worksheet-row hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                             @foreach ($produk as $p)
-                                <td class="py-2 px-1.5 text-center font-mono-num text-xs font-black text-[#284c9a] dark:text-blue-400 col-total"
-                                    data-total-kode="{{ $p->kode_produk }}">0</td>
+                                <td class="py-2 px-1.5 text-center">
+                                    <input type="text" inputmode="decimal" name="produk[{{ $p->kode_produk }}]"
+                                        class="qty-input w-14 h-[30px] px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-num text-center text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#284c9a]"
+                                        data-kode="{{ $p->kode_produk }}">
+                                </td>
                             @endforeach
-                            <td></td>
                         </tr>
-                    </tfoot>
+                    </tbody>
                 </table>
             </div>
         </div>
@@ -211,8 +182,6 @@
         if (typeof lucide !== 'undefined') lucide.createIcons();
 
         const $form = $("#formPengirimanDriver");
-        let rowIndex = 5;
-        const produkList = @json($produk->pluck('kode_produk'));
 
         if (typeof flatpickr !== 'undefined') {
             flatpickr(".flatpickr-date", {
@@ -225,32 +194,6 @@
         $('.select2Driver').select2({ placeholder: 'Pilih Driver', width: '100%' });
         $('.select2Helper').select2({ placeholder: 'Pilih Helper (bisa lebih dari 1)', width: '100%' });
 
-        function initPelangganSelect2($el) {
-            $el.select2({
-                placeholder: 'Cari kode / nama pelanggan...',
-                allowClear: true,
-                width: '220px',
-                ajax: {
-                    url: "{{ route('pengirimandriver.getpelanggan') }}",
-                    dataType: 'json',
-                    delay: 250,
-                    data: function(params) {
-                        return {
-                            q: params.term,
-                            kode_cabang: $('#kode_cabang').val(),
-                            kode_salesman: $('#kode_salesman').val()
-                        };
-                    },
-                    processResults: function(data) {
-                        return { results: data.results };
-                    },
-                    cache: true
-                }
-            });
-        }
-
-        initPelangganSelect2($('.select2Pelanggan'));
-
         @if ($isPst)
         $('#kode_cabang').on('change', function() {
             const kodeCabang = $(this).val();
@@ -261,7 +204,6 @@
             $salesman.html('<option value="">Pilih Salesman</option>').trigger('change');
             $driver.html('<option value="">Pilih Driver</option>').trigger('change');
             $helper.html('').trigger('change');
-            $('.select2Pelanggan').val(null).trigger('change');
 
             if (!kodeCabang) return;
 
@@ -282,10 +224,6 @@
         });
         @endif
 
-        $('#kode_salesman').on('change', function() {
-            $('.select2Pelanggan').val(null).trigger('change');
-        });
-
         function formatIndoDecimalInput(val) {
             let clean = (val || '').toString().replace(/[^0-9,]/g, '');
             const commaIdx = clean.indexOf(',');
@@ -301,78 +239,8 @@
             return intPart;
         }
 
-        function parseIndoNumber(val) {
-            const clean = (val || '').toString().replace(/\./g, '').replace(',', '.');
-            const num = parseFloat(clean);
-            return isNaN(num) ? 0 : num;
-        }
-
-        function formatIndoNumber(num) {
-            if (!num) return '0';
-            const rounded = Number.isInteger(num) ? num.toString() : parseFloat(num.toFixed(2)).toString();
-            const parts = rounded.split('.');
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            return parts.join(',');
-        }
-
-        function updateTotals() {
-            produkList.forEach(function(kode) {
-                let sum = 0;
-                $(`.qty-input[data-kode="${kode}"]`).each(function() {
-                    sum += parseIndoNumber($(this).val());
-                });
-                $(`.col-total[data-total-kode="${kode}"]`).text(formatIndoNumber(sum));
-            });
-        }
-
         $(document).on('input', '.qty-input', function() {
-            const formatted = formatIndoDecimalInput($(this).val());
-            $(this).val(formatted);
-            updateTotals();
-        });
-
-        function renumberRows() {
-            $('#worksheetBody .worksheet-row').each(function(idx) {
-                $(this).find('.row-number').text(idx + 1);
-            });
-        }
-
-        $('#btnAddRow').on('click', function() {
-            let produkCols = '';
-            produkList.forEach(function(kode) {
-                produkCols += `<td class="py-1.5 px-1">
-                    <input type="text" inputmode="decimal" name="rows[${rowIndex}][produk][${kode}]"
-                        class="qty-input w-14 h-[30px] px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-num text-center text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#284c9a]"
-                        data-kode="${kode}">
-                </td>`;
-            });
-
-            const newRow = $(`<tr class="worksheet-row hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                <td class="py-1.5 px-2.5 text-center font-mono-num font-bold text-slate-500 row-number"></td>
-                <td class="py-1.5 px-2">
-                    <select name="rows[${rowIndex}][kode_pelanggan]" class="select2Pelanggan w-full"></select>
-                </td>
-                ${produkCols}
-                <td class="py-1.5 px-2 text-center">
-                    <button type="button" class="btn-remove-row w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-600 hover:bg-rose-100 inline-flex items-center justify-center transition">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
-                </td>
-            </tr>`);
-
-            $('#worksheetBody').append(newRow);
-            initPelangganSelect2(newRow.find('.select2Pelanggan'));
-            rowIndex++;
-            renumberRows();
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-
-        $(document).on('click', '.btn-remove-row', function() {
-            if ($('#worksheetBody .worksheet-row').length > 1) {
-                $(this).closest('tr').remove();
-                renumberRows();
-                updateTotals();
-            }
+            $(this).val(formatIndoDecimalInput($(this).val()));
         });
 
         function setFieldError($el, msg) {

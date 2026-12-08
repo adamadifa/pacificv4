@@ -13,6 +13,7 @@ use App\Models\PengirimanDriver;
 use App\Models\PengirimanDriverHelper;
 use App\Models\Produk;
 use App\Models\Salesman;
+use App\Models\Wilayah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,7 @@ class FpbPengirimanController extends Controller
 
         if ($canSelectAllCabang) {
             $salesman = collect();
+            $wilayah = collect();
             $drivers = collect();
             $helpers = collect();
             $kendaraan = collect();
@@ -36,6 +38,11 @@ class FpbPengirimanController extends Controller
             $salesman = Salesman::where('status_aktif_salesman', 1)
                 ->where('kode_cabang', $userCabang)
                 ->orderBy('nama_salesman')
+                ->get();
+
+            $wilayah = Wilayah::select('kode_wilayah', 'nama_wilayah')
+                ->where('kode_cabang', $userCabang)
+                ->orderBy('nama_wilayah')
                 ->get();
 
             $allDriverHelper = Driverhelper::where('kode_cabang', $userCabang)
@@ -66,6 +73,7 @@ class FpbPengirimanController extends Controller
         return view('v2.marketing.fpbpengiriman.index', compact(
             'cabang',
             'salesman',
+            'wilayah',
             'drivers',
             'helpers',
             'kendaraan',
@@ -79,13 +87,18 @@ class FpbPengirimanController extends Controller
     {
         $kode_cabang = $request->get('kode_cabang');
         if (empty($kode_cabang)) {
-            return response()->json(['salesman' => [], 'drivers' => [], 'helpers' => [], 'kendaraan' => []]);
+            return response()->json(['salesman' => [], 'wilayah' => [], 'drivers' => [], 'helpers' => [], 'kendaraan' => []]);
         }
 
         $salesman = Salesman::select('kode_salesman', 'nama_salesman')
             ->where('status_aktif_salesman', 1)
             ->where('kode_cabang', $kode_cabang)
             ->orderBy('nama_salesman')
+            ->get();
+
+        $wilayah = Wilayah::select('kode_wilayah', 'nama_wilayah')
+            ->where('kode_cabang', $kode_cabang)
+            ->orderBy('nama_wilayah')
             ->get();
 
         $allDriverHelper = Driverhelper::select('kode_driver_helper', 'nama_driver_helper', 'posisi')
@@ -110,6 +123,7 @@ class FpbPengirimanController extends Controller
 
         return response()->json([
             'salesman' => $salesman,
+            'wilayah' => $wilayah,
             'drivers' => $drivers,
             'helpers' => $helpers,
             'kendaraan' => $kendaraan,
@@ -123,6 +137,7 @@ class FpbPengirimanController extends Controller
 
         $kode_cabang = $canSelectAllCabang ? $request->get('kode_cabang') : $user->kode_cabang;
         $kode_salesman = $request->get('kode_salesman');
+        $kode_wilayah = $request->get('kode_wilayah');
         $tanggal = $request->get('tanggal');
 
         if (empty($kode_cabang) || empty($tanggal)) {
@@ -131,6 +146,7 @@ class FpbPengirimanController extends Controller
 
         $query = DB::table('marketing_penjualan as mp')
             ->join('pelanggan as p', 'mp.kode_pelanggan', '=', 'p.kode_pelanggan')
+            ->leftJoin('wilayah as w', 'p.kode_wilayah', '=', 'w.kode_wilayah')
             ->join('salesman as s', 'mp.kode_salesman', '=', 's.kode_salesman')
             ->leftJoin('marketing_fpb_faktur as ff', 'mp.no_faktur', '=', 'ff.no_faktur')
             ->select(
@@ -138,6 +154,8 @@ class FpbPengirimanController extends Controller
                 'mp.tanggal',
                 'mp.kode_pelanggan',
                 'p.nama_pelanggan',
+                'p.kode_wilayah',
+                'w.nama_wilayah',
                 'mp.kode_salesman',
                 's.nama_salesman',
                 'mp.jenis_transaksi',
@@ -151,6 +169,8 @@ class FpbPengirimanController extends Controller
                 'mp.tanggal',
                 'mp.kode_pelanggan',
                 'p.nama_pelanggan',
+                'p.kode_wilayah',
+                'w.nama_wilayah',
                 'mp.kode_salesman',
                 's.nama_salesman',
                 'mp.jenis_transaksi'
@@ -160,6 +180,10 @@ class FpbPengirimanController extends Controller
 
         if (!empty($kode_salesman)) {
             $query->where('mp.kode_salesman', $kode_salesman);
+        }
+
+        if (!empty($kode_wilayah)) {
+            $query->where('p.kode_wilayah', $kode_wilayah);
         }
 
         $fakturs = $query->get();
@@ -194,6 +218,8 @@ class FpbPengirimanController extends Controller
                 'tanggal' => DateToIndo($f->tanggal),
                 'kode_pelanggan' => $f->kode_pelanggan,
                 'nama_pelanggan' => strtoupper($f->nama_pelanggan),
+                'kode_wilayah' => $f->kode_wilayah,
+                'nama_wilayah' => $f->nama_wilayah ?? '-',
                 'kode_salesman' => $f->kode_salesman,
                 'nama_salesman' => $f->nama_salesman,
                 'jenis_transaksi' => $f->jenis_transaksi == 'T' ? 'TUNAI' : 'KREDIT',
@@ -218,7 +244,7 @@ class FpbPengirimanController extends Controller
             'teams.*.kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'teams.*.kode_kendaraan' => 'nullable|exists:kendaraan,kode_kendaraan',
             'teams.*.kode_helper' => 'nullable|array',
-            'teams.*.rows' => 'required|array|min:1',
+            'teams.*.produk' => 'required|array|min:1',
         ];
         if ($canSelectAllCabang) {
             $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
@@ -341,32 +367,18 @@ class FpbPengirimanController extends Controller
 
                 $noUrut = 1;
                 $hasDetail = false;
-                foreach ($team['rows'] as $row) {
-                    $kodePelanggan = trim($row['kode_pelanggan'] ?? '');
-                    if ($kodePelanggan === '') {
-                        continue;
-                    }
-
-                    $rowHasQty = false;
-                    if (!empty($row['produk']) && is_array($row['produk'])) {
-                        foreach ($row['produk'] as $kodeProduk => $qtyRaw) {
-                            $qtyVal = str_replace(',', '.', trim((string) $qtyRaw));
-                            if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
-                                DetailPengirimanDriver::create([
-                                    'no_pengiriman' => $no_pengiriman,
-                                    'no_urut' => $noUrut,
-                                    'kode_pelanggan' => $kodePelanggan,
-                                    'kode_produk' => $kodeProduk,
-                                    'qty' => (float) $qtyVal,
-                                ]);
-                                $hasDetail = true;
-                                $rowHasQty = true;
-                            }
+                if (!empty($team['produk']) && is_array($team['produk'])) {
+                    foreach ($team['produk'] as $kodeProduk => $qtyRaw) {
+                        $qtyVal = str_replace(',', '.', trim((string) $qtyRaw));
+                        if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
+                            DetailPengirimanDriver::create([
+                                'no_pengiriman' => $no_pengiriman,
+                                'no_urut' => $noUrut,
+                                'kode_produk' => $kodeProduk,
+                                'qty' => (float) $qtyVal,
+                            ]);
+                            $hasDetail = true;
                         }
-                    }
-
-                    if ($rowHasQty) {
-                        $noUrut++;
                     }
                 }
 

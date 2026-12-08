@@ -143,61 +143,40 @@
                 <table class="w-full text-left border-collapse whitespace-nowrap">
                     <thead>
                         <tr class="bg-[#284c9a]">
-                            <th colspan="{{ 3 + $pengirimanProduk->count() }}" class="px-3.5 py-2">
+                            <th colspan="{{ $pengirimanProduk->count() }}" class="px-3.5 py-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <i data-lucide="truck" class="w-3.5 h-3.5 text-blue-200"></i>
                                         <span class="text-xs font-bold text-white uppercase tracking-wider">Rincian Pengiriman Driver ({{ $pengirimanDriver->no_pengiriman }})</span>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-bold font-mono-num">{{ $pengirimanRows->count() }} Pelanggan</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-bold font-mono-num">Total Qty</span>
                                 </div>
                             </th>
                         </tr>
                         <tr class="bg-[#1e3a78]">
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center w-10">No</th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Kode Pelanggan</th>
-                            <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Nama Pelanggan</th>
                             @foreach ($pengirimanProduk as $p)
                                 <th class="py-2 px-2 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center font-mono-num" title="{{ $p->nama_produk }}">{{ $p->kode_produk }}</th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs text-slate-700 dark:text-slate-200">
-                        @php $pdTotals = []; @endphp
-                        @forelse ($pengirimanRows as $r)
+                        @if (!empty($pengirimanQtyMap))
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                <td class="py-1.5 px-3 text-center font-mono-num font-bold text-slate-500">{{ $r->no_urut }}</td>
-                                <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">{{ $r->kode_pelanggan }}</td>
-                                <td class="py-1.5 px-3 font-semibold">{{ strtoupper($r->nama_pelanggan) }}</td>
                                 @foreach ($pengirimanProduk as $p)
                                     @php
-                                        $qty = $r->qty_map[$p->kode_produk] ?? null;
-                                        $pdTotals[$p->kode_produk] = ($pdTotals[$p->kode_produk] ?? 0) + (float) ($qty ?? 0);
+                                        $qty = $pengirimanQtyMap[$p->kode_produk] ?? 0;
                                     @endphp
-                                    <td class="py-1.5 px-2 text-center font-mono-num {{ ($qty ?? 0) > 0 ? 'font-bold text-emerald-700 dark:text-emerald-400' : '' }}">
-                                        {{ ($qty ?? 0) > 0 ? rtrim(rtrim(number_format((float) $qty, 2, ',', '.'), '0'), ',') : '' }}
+                                    <td class="py-2 px-2 text-center font-mono-num {{ $qty > 0 ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-300 dark:text-slate-600' }}">
+                                        {{ $qty > 0 ? rtrim(rtrim(number_format((float) $qty, 2, ',', '.'), '0'), ',') : '' }}
                                     </td>
                                 @endforeach
                             </tr>
-                        @empty
+                        @else
                             <tr>
-                                <td colspan="{{ 3 + $pengirimanProduk->count() }}" class="py-6 text-center text-slate-400 text-xs">Tidak ada rincian pengiriman driver.</td>
+                                <td colspan="{{ $pengirimanProduk->count() }}" class="py-6 text-center text-slate-400 text-xs">Tidak ada rincian pengiriman driver.</td>
                             </tr>
-                        @endforelse
+                        @endif
                     </tbody>
-                    @if ($pengirimanRows->isNotEmpty())
-                        <tfoot>
-                            <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700">
-                                <td colspan="3" class="py-2 px-3 text-xs font-black text-slate-700 dark:text-slate-200 text-right uppercase tracking-wider">Total Pengiriman Driver</td>
-                                @foreach ($pengirimanProduk as $p)
-                                    @php $t = $pdTotals[$p->kode_produk] ?? 0; @endphp
-                                    <td class="py-2 px-2 text-center font-mono-num text-xs font-black text-[#284c9a] dark:text-blue-400">
-                                        {{ $t > 0 ? rtrim(rtrim(number_format($t, 2, ',', '.'), '0'), ',') : '' }}
-                                    </td>
-                                @endforeach
-                            </tr>
-                        </tfoot>
-                    @endif
                 </table>
             </div>
         </div>

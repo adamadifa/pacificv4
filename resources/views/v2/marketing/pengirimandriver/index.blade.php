@@ -122,7 +122,7 @@
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Nama Sales</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Driver</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Helper</th>
-                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">Jml Toko</th>
+                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">Total Qty</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -130,7 +130,7 @@
                     @forelse ($pengirimandriver as $d)
                         @php
                             $helperNames = $d->helpers->map(fn($h) => $h->driverhelper->nama_driver_helper ?? $h->kode_driver_helper)->implode(', ');
-                            $jmlToko = $d->details->pluck('kode_pelanggan')->unique()->count();
+                            $totalQty = $d->details->sum('qty');
                         @endphp
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                             <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
@@ -141,7 +141,7 @@
                             <td class="py-1.5 px-3 font-semibold">{{ $d->salesman->nama_salesman ?? $d->kode_salesman }}</td>
                             <td class="py-1.5 px-3 font-semibold">{{ $d->driver->nama_driver_helper ?? $d->kode_driver }}</td>
                             <td class="py-1.5 px-3">{{ $helperNames ?: '-' }}</td>
-                            <td class="py-1.5 px-3 text-center font-mono-num font-bold">{{ $jmlToko }}</td>
+                            <td class="py-1.5 px-3 text-center font-mono-num font-bold">{{ rtrim(rtrim(number_format((float) $totalQty, 2, ',', '.'), '0'), ',') ?: '0' }}</td>
                             <td class="py-1.5 px-3">
                                 <div class="flex items-center justify-center gap-1">
                                     @can('pengirimandriver.edit')

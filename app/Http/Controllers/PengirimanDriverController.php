@@ -167,7 +167,7 @@ class PengirimanDriverController extends Controller
             'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_helper' => 'nullable|array',
-            'rows' => 'required|array|min:1',
+            'produk' => 'required|array|min:1',
         ];
         if ($isPst) {
             $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
@@ -209,34 +209,25 @@ class PengirimanDriverController extends Controller
 
             $noUrut = 1;
             $hasDetail = false;
-            foreach ($request->rows as $row) {
-                $kodePelanggan = trim($row['kode_pelanggan'] ?? '');
-                if ($kodePelanggan === '') {
-                    continue;
-                }
-
-                if (!empty($row['produk']) && is_array($row['produk'])) {
-                    foreach ($row['produk'] as $kodeProduk => $qtyRaw) {
-                        $clean = str_replace('.', '', trim((string) $qtyRaw));
-                        $qtyVal = str_replace(',', '.', $clean);
-                        if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
-                            DetailPengirimanDriver::create([
-                                'no_pengiriman' => $no_pengiriman,
-                                'no_urut' => $noUrut,
-                                'kode_pelanggan' => $kodePelanggan,
-                                'kode_produk' => $kodeProduk,
-                                'qty' => (float) $qtyVal,
-                            ]);
-                            $hasDetail = true;
-                        }
+            if (!empty($request->produk) && is_array($request->produk)) {
+                foreach ($request->produk as $kodeProduk => $qtyRaw) {
+                    $clean = str_replace('.', '', trim((string) $qtyRaw));
+                    $qtyVal = str_replace(',', '.', $clean);
+                    if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
+                        DetailPengirimanDriver::create([
+                            'no_pengiriman' => $no_pengiriman,
+                            'no_urut' => $noUrut,
+                            'kode_produk' => $kodeProduk,
+                            'qty' => (float) $qtyVal,
+                        ]);
+                        $hasDetail = true;
                     }
                 }
-                $noUrut++;
             }
 
             if (!$hasDetail) {
                 DB::rollBack();
-                return Redirect::back()->withInput()->with(messageError('Minimal 1 pelanggan dan 1 qty produk harus diisi.'));
+                return Redirect::back()->withInput()->with(messageError('Minimal 1 qty produk harus diisi.'));
             }
 
             DB::commit();
@@ -262,27 +253,17 @@ class PengirimanDriverController extends Controller
             ->get();
 
         $details = DB::table('marketing_pengiriman_driver_detail as d')
-            ->leftJoin('pelanggan as p', 'd.kode_pelanggan', '=', 'p.kode_pelanggan')
-            ->select('d.no_urut', 'd.kode_pelanggan', 'p.nama_pelanggan', 'd.kode_produk', 'd.qty')
+            ->select('d.kode_produk', 'd.qty')
             ->where('d.no_pengiriman', $no_pengiriman)
             ->orderBy('d.no_urut')
             ->get();
 
-        $rows = $details->groupBy('no_urut')->map(function ($items) {
-            $first = $items->first();
-            $qtyMap = [];
-            foreach ($items as $item) {
-                $qtyMap[$item->kode_produk] = $item->qty;
-            }
-            return (object) [
-                'no_urut' => $first->no_urut,
-                'kode_pelanggan' => $first->kode_pelanggan,
-                'nama_pelanggan' => $first->nama_pelanggan ?? $first->kode_pelanggan,
-                'qty_map' => $qtyMap,
-            ];
-        });
+        $qtyMap = [];
+        foreach ($details as $item) {
+            $qtyMap[$item->kode_produk] = ($qtyMap[$item->kode_produk] ?? 0) + (float) $item->qty;
+        }
 
-        return view('v2.marketing.pengirimandriver.show', compact('pengirimandriver', 'produk', 'rows'));
+        return view('v2.marketing.pengirimandriver.show', compact('pengirimandriver', 'produk', 'qtyMap'));
     }
 
     public function edit($no_pengiriman)
@@ -324,25 +305,15 @@ class PengirimanDriverController extends Controller
             ->get();
 
         $details = DB::table('marketing_pengiriman_driver_detail as d')
-            ->leftJoin('pelanggan as p', 'd.kode_pelanggan', '=', 'p.kode_pelanggan')
-            ->select('d.no_urut', 'd.kode_pelanggan', 'p.nama_pelanggan', 'd.kode_produk', 'd.qty')
+            ->select('d.kode_produk', 'd.qty')
             ->where('d.no_pengiriman', $no_pengiriman)
             ->orderBy('d.no_urut')
             ->get();
 
-        $rows = $details->groupBy('no_urut')->map(function ($items) {
-            $first = $items->first();
-            $qtyMap = [];
-            foreach ($items as $item) {
-                $qtyMap[$item->kode_produk] = $item->qty;
-            }
-            return (object) [
-                'no_urut' => $first->no_urut,
-                'kode_pelanggan' => $first->kode_pelanggan,
-                'nama_pelanggan' => $first->nama_pelanggan ?? $first->kode_pelanggan,
-                'qty_map' => $qtyMap,
-            ];
-        })->values();
+        $qtyMap = [];
+        foreach ($details as $item) {
+            $qtyMap[$item->kode_produk] = ($qtyMap[$item->kode_produk] ?? 0) + (float) $item->qty;
+        }
 
         return view('v2.marketing.pengirimandriver.edit', compact(
             'pengirimandriver',
@@ -352,7 +323,7 @@ class PengirimanDriverController extends Controller
             'helpers',
             'selectedHelpers',
             'produk',
-            'rows',
+            'qtyMap',
             'isPst',
             'userCabang'
         ));
@@ -368,7 +339,7 @@ class PengirimanDriverController extends Controller
             'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_helper' => 'nullable|array',
-            'rows' => 'required|array|min:1',
+            'produk' => 'required|array|min:1',
         ];
         if ($isPst) {
             $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
@@ -404,34 +375,25 @@ class PengirimanDriverController extends Controller
             DetailPengirimanDriver::where('no_pengiriman', $no_pengiriman)->delete();
             $noUrut = 1;
             $hasDetail = false;
-            foreach ($request->rows as $row) {
-                $kodePelanggan = trim($row['kode_pelanggan'] ?? '');
-                if ($kodePelanggan === '') {
-                    continue;
-                }
-
-                if (!empty($row['produk']) && is_array($row['produk'])) {
-                    foreach ($row['produk'] as $kodeProduk => $qtyRaw) {
-                        $clean = str_replace('.', '', trim((string) $qtyRaw));
-                        $qtyVal = str_replace(',', '.', $clean);
-                        if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
-                            DetailPengirimanDriver::create([
-                                'no_pengiriman' => $no_pengiriman,
-                                'no_urut' => $noUrut,
-                                'kode_pelanggan' => $kodePelanggan,
-                                'kode_produk' => $kodeProduk,
-                                'qty' => (float) $qtyVal,
-                            ]);
-                            $hasDetail = true;
-                        }
+            if (!empty($request->produk) && is_array($request->produk)) {
+                foreach ($request->produk as $kodeProduk => $qtyRaw) {
+                    $clean = str_replace('.', '', trim((string) $qtyRaw));
+                    $qtyVal = str_replace(',', '.', $clean);
+                    if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
+                        DetailPengirimanDriver::create([
+                            'no_pengiriman' => $no_pengiriman,
+                            'no_urut' => $noUrut,
+                            'kode_produk' => $kodeProduk,
+                            'qty' => (float) $qtyVal,
+                        ]);
+                        $hasDetail = true;
                     }
                 }
-                $noUrut++;
             }
 
             if (!$hasDetail) {
                 DB::rollBack();
-                return Redirect::back()->withInput()->with(messageError('Minimal 1 pelanggan dan 1 qty produk harus diisi.'));
+                return Redirect::back()->withInput()->with(messageError('Minimal 1 qty produk harus diisi.'));
             }
 
             DB::commit();
