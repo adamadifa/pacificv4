@@ -24,6 +24,9 @@ class DriverhelperController extends Controller
         if (!empty($request->kode_cabang_search)) {
             $query->where('driver_helper.kode_cabang', $request->kode_cabang_search);
         }
+        if (isset($request->status_aktif_driver_helper) && $request->status_aktif_driver_helper !== '') {
+            $query->where('driver_helper.status_aktif_driver_helper', $request->status_aktif_driver_helper);
+        }
         if (!$user->hasRole($roles_show_cabang)) {
             if ($user->hasRole('regional sales manager')) {
                 $query->where('cabang.kode_regional', auth()->user()->kode_regional);
@@ -58,12 +61,14 @@ class DriverhelperController extends Controller
             $kode_cabang = $request->kode_cabang;
             $request->validate([
                 'nama_driver_helper' => 'required',
-                'kode_cabang' => 'required'
+                'kode_cabang' => 'required',
+                'status_aktif_driver_helper' => 'required|in:0,1',
             ]);
         } else {
             $kode_cabang = auth()->user()->kode_cabang;
             $request->validate([
                 'nama_driver_helper' => 'required',
+                'status_aktif_driver_helper' => 'required|in:0,1',
             ]);
         }
 
@@ -78,7 +83,8 @@ class DriverhelperController extends Controller
             Driverhelper::create([
                 'kode_driver_helper' => $kode_driver_helper,
                 'nama_driver_helper' => $request->nama_driver_helper,
-                'kode_cabang' => $kode_cabang
+                'kode_cabang' => $kode_cabang,
+                'status_aktif_driver_helper' => $request->status_aktif_driver_helper ?? '1',
             ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Disimpan'));
         } catch (\Exception $e) {
@@ -108,12 +114,14 @@ class DriverhelperController extends Controller
             $kode_cabang = $request->kode_cabang;
             $request->validate([
                 'nama_driver_helper' => 'required',
-                'kode_cabang' => 'required'
+                'kode_cabang' => 'required',
+                'status_aktif_driver_helper' => 'required|in:0,1',
             ]);
         } else {
             $kode_cabang = auth()->user()->kode_cabang;
             $request->validate([
                 'nama_driver_helper' => 'required',
+                'status_aktif_driver_helper' => 'required|in:0,1',
             ]);
         }
 
@@ -121,7 +129,8 @@ class DriverhelperController extends Controller
         try {
             Driverhelper::where('kode_driver_helper', $kode_driver_helper)->update([
                 'nama_driver_helper' => $request->nama_driver_helper,
-                'kode_cabang' => $kode_cabang
+                'kode_cabang' => $kode_cabang,
+                'status_aktif_driver_helper' => $request->status_aktif_driver_helper ?? '1',
             ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Diupdate'));
         } catch (\Exception $e) {
@@ -150,8 +159,8 @@ class DriverhelperController extends Controller
         } else {
             $query->where('kode_cabang', $request->kode_cabang);
         }
+        $query->where('status_aktif_driver_helper', 1);
         $query->orderBy('nama_driver_helper');
-        // $query->where('status_aktif_kendaraan', 1);
         $driverhelper = $query->get();
 
 

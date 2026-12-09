@@ -32,7 +32,7 @@
     <!-- FILTER BAR (NO-LABEL COMPACT V2) -->
     <form action="{{ route('pengirimandriver.index') }}" method="GET"
         class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
                     <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
@@ -66,21 +66,6 @@
                 </div>
             @endhasanyrole
 
-            <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
-                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                </div>
-                <select name="kode_salesman"
-                    class="w-full h-[34px] pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#284c9a] focus:ring-2 focus:ring-[#284c9a]/15 transition">
-                    <option value="">Semua Salesman</option>
-                    @foreach ($salesman as $s)
-                        <option value="{{ $s->kode_salesman }}" {{ request('kode_salesman') == $s->kode_salesman ? 'selected' : '' }}>
-                            {{ $s->nama_salesman }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
             <div class="flex items-center gap-2">
                 <button type="submit"
                     class="flex-1 h-[34px] px-4 rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] text-white text-xs font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5">
@@ -103,7 +88,7 @@
             <table class="w-full text-left border-collapse whitespace-nowrap">
                 <thead>
                     <tr class="bg-[#284c9a]">
-                        <th colspan="8" class="px-3.5 py-2">
+                        <th colspan="7" class="px-3.5 py-2">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="truck" class="w-3.5 h-3.5 text-blue-200"></i>
@@ -119,7 +104,6 @@
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">No. Pengiriman</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Tanggal</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Cabang</th>
-                        <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Nama Sales</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Driver</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90">Helper</th>
                         <th class="py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">Total Qty</th>
@@ -138,7 +122,6 @@
                             </td>
                             <td class="py-1.5 px-3 font-mono-num">{{ DateToIndo($d->tanggal) }}</td>
                             <td class="py-1.5 px-3">{{ $d->cabang->nama_cabang ?? $d->kode_cabang }}</td>
-                            <td class="py-1.5 px-3 font-semibold">{{ $d->salesman->nama_salesman ?? $d->kode_salesman }}</td>
                             <td class="py-1.5 px-3 font-semibold">{{ $d->driver->nama_driver_helper ?? $d->kode_driver }}</td>
                             <td class="py-1.5 px-3">{{ $helperNames ?: '-' }}</td>
                             <td class="py-1.5 px-3 text-center font-mono-num font-bold">{{ rtrim(rtrim(number_format((float) $totalQty, 2, ',', '.'), '0'), ',') ?: '0' }}</td>
@@ -173,7 +156,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-xs text-slate-400">
+                            <td colspan="7" class="py-8 text-center text-xs text-slate-400">
                                 Belum ada data pencatatan pengiriman driver/helper.
                             </td>
                         </tr>

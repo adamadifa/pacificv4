@@ -80,16 +80,16 @@
 
                 <div>
                     <label for="kode_salesman" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                        Salesman <span class="text-rose-500">*</span>
+                        Filter Salesman
                     </label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                             <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
                         </div>
-                        <select name="kode_salesman" id="kode_salesman" class="select2Salesman w-full">
-                            <option value="">Pilih Salesman</option>
+                        <select id="kode_salesman" class="select2Salesman w-full">
+                            <option value="">Semua Salesman</option>
                             @foreach ($salesman as $s)
-                                <option value="{{ $s->kode_salesman }}" {{ old('kode_salesman', $fpb->kode_salesman) == $s->kode_salesman ? 'selected' : '' }}>
+                                <option value="{{ $s->kode_salesman }}">
                                     {{ $s->nama_salesman }}
                                 </option>
                             @endforeach
@@ -447,18 +447,20 @@
         renderFakturRows(existingFakturs);
 
         $('#btnLoadFaktur').on('click', function() {
+            const kodeCabang = $('#kode_cabang').val();
             const kodeSalesman = $('#kode_salesman').val();
             const dari = $('#periode_dari').val();
             const sampai = $('#periode_sampai').val();
 
-            if (!kodeSalesman) {
-                Swal.fire({ title: 'Salesman Belum Dipilih', text: 'Pilih salesman terlebih dahulu.', icon: 'warning' });
+            if (!kodeCabang) {
+                setFieldError($('#kode_cabang'), 'Pilih cabang terlebih dahulu.');
+                $('#kode_cabang').focus();
                 return;
             }
 
             $('#fakturListBody').html(`<tr><td colspan="${6 + produkList.length}" class="py-6 text-center text-xs text-slate-400">Memuat faktur...</td></tr>`);
 
-            $.get("{{ route('fpb.getfaktur', [], false) }}", { kode_salesman: kodeSalesman, dari: dari, sampai: sampai }, function(res) {
+            $.get("{{ route('fpb.getfaktur', [], false) }}", { kode_cabang: kodeCabang, kode_salesman: kodeSalesman, dari: dari, sampai: sampai }, function(res) {
                 const fetched = res.fakturs || [];
                 const fetchedMap = {};
                 fetched.forEach(f => { fetchedMap[f.no_faktur] = f; });
@@ -519,7 +521,6 @@
                 { id: '#kode_cabang', msg: 'Cabang wajib dipilih.' },
                 @endif
                 { id: '#tanggal', msg: 'Tanggal FPB wajib diisi.' },
-                { id: '#kode_salesman', msg: 'Salesman wajib dipilih.' },
                 { id: '#kode_driver', msg: 'Sopir wajib dipilih.' }
             ];
 

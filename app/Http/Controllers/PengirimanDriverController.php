@@ -19,7 +19,7 @@ class PengirimanDriverController extends Controller
 {
     public function index(Request $request)
     {
-        $query = PengirimanDriver::with(['salesman', 'cabang', 'driver', 'helpers.driverhelper'])
+        $query = PengirimanDriver::with(['cabang', 'driver', 'helpers.driverhelper'])
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc');
 
@@ -33,17 +33,12 @@ class PengirimanDriverController extends Controller
             $query->where('kode_cabang', auth()->user()->kode_cabang);
         }
 
-        if (!empty($request->kode_salesman)) {
-            $query->where('kode_salesman', $request->kode_salesman);
-        }
-
         $pengirimandriver = $query->paginate(15)->appends($request->all());
 
         $cbg = new Cabang();
         $cabang = $cbg->getCabang();
-        $salesman = Salesman::where('status_aktif_salesman', 1)->orderBy('nama_salesman')->get();
 
-        return view('v2.marketing.pengirimandriver.index', compact('pengirimandriver', 'cabang', 'salesman'));
+        return view('v2.marketing.pengirimandriver.index', compact('pengirimandriver', 'cabang'));
     }
 
     public function create()
@@ -55,27 +50,16 @@ class PengirimanDriverController extends Controller
         $cabang = $cbg->getCabang();
 
         if ($isPst) {
-            $salesman = collect();
             $drivers = collect();
             $helpers = collect();
         } else {
-            $salesman = Salesman::where('status_aktif_salesman', 1)
-                ->where('kode_cabang', $userCabang)
-                ->orderBy('nama_salesman')
-                ->get();
-
             $allDriverHelper = Driverhelper::where('kode_cabang', $userCabang)
+                ->where('status_aktif_driver_helper', 1)
                 ->orderBy('nama_driver_helper')
                 ->get();
 
-            $drivers = $allDriverHelper->where('posisi', 'D');
-            $helpers = $allDriverHelper->where('posisi', 'H');
-            if ($drivers->isEmpty()) {
-                $drivers = $allDriverHelper;
-            }
-            if ($helpers->isEmpty()) {
-                $helpers = $allDriverHelper;
-            }
+            $drivers = $allDriverHelper;
+            $helpers = $allDriverHelper;
         }
 
         $produk = Produk::where('status_aktif_produk', 1)
@@ -83,38 +67,26 @@ class PengirimanDriverController extends Controller
             ->orderBy('kode_produk')
             ->get();
 
-        return view('v2.marketing.pengirimandriver.create', compact('cabang', 'salesman', 'drivers', 'helpers', 'produk', 'isPst', 'userCabang'));
+        return view('v2.marketing.pengirimandriver.create', compact('cabang', 'drivers', 'helpers', 'produk', 'isPst', 'userCabang'));
     }
 
     public function getbycabang(Request $request)
     {
         $kode_cabang = $request->get('kode_cabang');
         if (empty($kode_cabang)) {
-            return response()->json(['salesman' => [], 'drivers' => [], 'helpers' => []]);
+            return response()->json(['drivers' => [], 'helpers' => []]);
         }
-
-        $salesman = Salesman::select('kode_salesman', 'nama_salesman')
-            ->where('status_aktif_salesman', 1)
-            ->where('kode_cabang', $kode_cabang)
-            ->orderBy('nama_salesman')
-            ->get();
 
         $allDriverHelper = Driverhelper::select('kode_driver_helper', 'nama_driver_helper', 'posisi')
             ->where('kode_cabang', $kode_cabang)
+            ->where('status_aktif_driver_helper', 1)
             ->orderBy('nama_driver_helper')
             ->get();
 
-        $drivers = $allDriverHelper->where('posisi', 'D')->values();
-        $helpers = $allDriverHelper->where('posisi', 'H')->values();
-        if ($drivers->isEmpty()) {
-            $drivers = $allDriverHelper->values();
-        }
-        if ($helpers->isEmpty()) {
-            $helpers = $allDriverHelper->values();
-        }
+        $drivers = $allDriverHelper->values();
+        $helpers = $allDriverHelper->values();
 
         return response()->json([
-            'salesman' => $salesman,
             'drivers' => $drivers,
             'helpers' => $helpers,
         ]);
@@ -164,7 +136,6 @@ class PengirimanDriverController extends Controller
 
         $rules = [
             'tanggal' => 'required|date',
-            'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_helper' => 'nullable|array',
             'produk' => 'required|array|min:1',
@@ -189,7 +160,6 @@ class PengirimanDriverController extends Controller
                 'no_pengiriman' => $no_pengiriman,
                 'tanggal' => $request->tanggal,
                 'kode_cabang' => $kode_cabang,
-                'kode_salesman' => $request->kode_salesman,
                 'kode_driver' => $request->kode_driver,
                 'keterangan' => $request->keterangan,
                 'id_user' => auth()->user()->id,
@@ -241,7 +211,7 @@ class PengirimanDriverController extends Controller
     public function show($no_pengiriman)
     {
         $no_pengiriman = Crypt::decrypt($no_pengiriman);
-        $pengirimandriver = PengirimanDriver::with(['helpers.driverhelper', 'driver', 'salesman', 'cabang'])
+        $pengirimandriver = PengirimanDriver::with(['helpers.driverhelper', 'driver', 'cabang'])
             ->where('no_pengiriman', $no_pengiriman)
             ->firstOrFail();
 
@@ -281,19 +251,13 @@ class PengirimanDriverController extends Controller
 
         $activeCabang = $isPst ? $pengirimandriver->kode_cabang : $userCabang;
 
-        $salesman = Salesman::where('status_aktif_salesman', 1)
-            ->where('kode_cabang', $activeCabang)
-            ->orderBy('nama_salesman')
-            ->get();
-
         $allDriverHelper = Driverhelper::where('kode_cabang', $activeCabang)
+            ->where('status_aktif_driver_helper', 1)
             ->orderBy('nama_driver_helper')
             ->get();
 
-        $drivers = $allDriverHelper->where('posisi', 'D');
-        $helpers = $allDriverHelper->where('posisi', 'H');
-        if ($drivers->isEmpty()) $drivers = $allDriverHelper;
-        if ($helpers->isEmpty()) $helpers = $allDriverHelper;
+        $drivers = $allDriverHelper;
+        $helpers = $allDriverHelper;
 
         $selectedHelpers = $pengirimandriver->helpers->pluck('kode_driver_helper')->toArray();
 
@@ -318,7 +282,6 @@ class PengirimanDriverController extends Controller
         return view('v2.marketing.pengirimandriver.edit', compact(
             'pengirimandriver',
             'cabang',
-            'salesman',
             'drivers',
             'helpers',
             'selectedHelpers',
@@ -336,7 +299,6 @@ class PengirimanDriverController extends Controller
 
         $rules = [
             'tanggal' => 'required|date',
-            'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_helper' => 'nullable|array',
             'produk' => 'required|array|min:1',
@@ -354,7 +316,6 @@ class PengirimanDriverController extends Controller
             $pengirimandriver->update([
                 'tanggal' => $request->tanggal,
                 'kode_cabang' => $kode_cabang,
-                'kode_salesman' => $request->kode_salesman,
                 'kode_driver' => $request->kode_driver,
                 'keterangan' => $request->keterangan,
             ]);

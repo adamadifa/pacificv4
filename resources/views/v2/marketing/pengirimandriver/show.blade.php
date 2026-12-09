@@ -29,7 +29,7 @@
 
     <!-- HEADER INFO STRIP -->
     <div class="rounded-xl bg-[#284c9a] text-white p-3.5 shadow-xs">
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
                 <p class="text-[11px] text-white/70">Tanggal</p>
                 <p class="font-bold font-mono-num mt-0.5">{{ DateToIndo($pengirimandriver->tanggal) }}</p>
@@ -37,10 +37,6 @@
             <div>
                 <p class="text-[11px] text-white/70">Cabang</p>
                 <p class="font-bold mt-0.5">{{ $pengirimandriver->cabang->nama_cabang ?? $pengirimandriver->kode_cabang }}</p>
-            </div>
-            <div>
-                <p class="text-[11px] text-white/70">Nama Sales</p>
-                <p class="font-bold mt-0.5">{{ $pengirimandriver->salesman->nama_salesman ?? $pengirimandriver->kode_salesman }}</p>
             </div>
             <div>
                 <p class="text-[11px] text-white/70">Driver</p>

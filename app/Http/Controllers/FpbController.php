@@ -18,7 +18,7 @@ class FpbController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Fpb::with(['salesman', 'cabang', 'driver', 'helpers.driverhelper', 'kendaraan'])
+        $query = Fpb::with(['cabang', 'driver', 'helpers.driverhelper', 'kendaraan'])
             ->withCount('fakturs')
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc');
@@ -33,17 +33,12 @@ class FpbController extends Controller
             $query->where('kode_cabang', auth()->user()->kode_cabang);
         }
 
-        if (!empty($request->kode_salesman)) {
-            $query->where('kode_salesman', $request->kode_salesman);
-        }
-
         $fpb = $query->paginate(15)->appends($request->all());
 
         $cbg = new Cabang();
         $cabang = $cbg->getCabang();
-        $salesman = Salesman::where('status_aktif_salesman', 1)->orderBy('nama_salesman')->get();
 
-        return view('v2.marketing.fpb.index', compact('fpb', 'cabang', 'salesman'));
+        return view('v2.marketing.fpb.index', compact('fpb', 'cabang'));
     }
 
     public function create()
@@ -66,13 +61,12 @@ class FpbController extends Controller
                 ->get();
 
             $allDriverHelper = Driverhelper::where('kode_cabang', $userCabang)
+                ->where('status_aktif_driver_helper', 1)
                 ->orderBy('nama_driver_helper')
                 ->get();
 
-            $drivers = $allDriverHelper->where('posisi', 'D');
-            $helpers = $allDriverHelper->where('posisi', 'H');
-            if ($drivers->isEmpty()) $drivers = $allDriverHelper;
-            if ($helpers->isEmpty()) $helpers = $allDriverHelper;
+            $drivers = $allDriverHelper;
+            $helpers = $allDriverHelper;
 
             $kendaraan = Kendaraan::where('kode_cabang', $userCabang)
                 ->where('status_aktif_kendaraan', 1)
@@ -105,13 +99,12 @@ class FpbController extends Controller
 
         $allDriverHelper = Driverhelper::select('kode_driver_helper', 'nama_driver_helper', 'posisi')
             ->where('kode_cabang', $kode_cabang)
+            ->where('status_aktif_driver_helper', 1)
             ->orderBy('nama_driver_helper')
             ->get();
 
-        $drivers = $allDriverHelper->where('posisi', 'D')->values();
-        $helpers = $allDriverHelper->where('posisi', 'H')->values();
-        if ($drivers->isEmpty()) $drivers = $allDriverHelper->values();
-        if ($helpers->isEmpty()) $helpers = $allDriverHelper->values();
+        $drivers = $allDriverHelper->values();
+        $helpers = $allDriverHelper->values();
 
         $kendaraan = Kendaraan::select('kode_kendaraan', 'no_polisi', 'merek')
             ->where('kode_cabang', $kode_cabang)
@@ -129,23 +122,31 @@ class FpbController extends Controller
 
     public function getfaktur(Request $request)
     {
+        $isPst = auth()->user()->kode_cabang === 'PST';
+        $kode_cabang = $isPst ? $request->get('kode_cabang') : auth()->user()->kode_cabang;
         $kode_salesman = $request->get('kode_salesman');
         $dari = $request->get('dari');
         $sampai = $request->get('sampai');
 
-        if (empty($kode_salesman) || empty($dari) || empty($sampai)) {
+        if (empty($kode_cabang) || empty($dari) || empty($sampai)) {
             return response()->json(['fakturs' => []]);
         }
 
-        $fakturs = DB::table('marketing_penjualan as mp')
+        $query = DB::table('marketing_penjualan as mp')
             ->join('pelanggan as p', 'mp.kode_pelanggan', '=', 'p.kode_pelanggan')
+            ->join('salesman as s', 'mp.kode_salesman', '=', 's.kode_salesman')
             ->select('mp.no_faktur', 'mp.tanggal', 'mp.kode_pelanggan', 'p.nama_pelanggan', 'mp.jenis_transaksi')
-            ->where('mp.kode_salesman', $kode_salesman)
+            ->where('s.kode_cabang', $kode_cabang)
             ->whereBetween('mp.tanggal', [$dari, $sampai])
             ->where('mp.status_batal', '0')
             ->orderBy('mp.tanggal')
-            ->orderBy('mp.no_faktur')
-            ->get();
+            ->orderBy('mp.no_faktur');
+
+        if (!empty($kode_salesman)) {
+            $query->where('mp.kode_salesman', $kode_salesman);
+        }
+
+        $fakturs = $query->get();
 
         if ($fakturs->isEmpty()) {
             return response()->json(['fakturs' => []]);
@@ -187,7 +188,6 @@ class FpbController extends Controller
 
         $rules = [
             'tanggal' => 'required|date',
-            'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_kendaraan' => 'nullable|exists:kendaraan,kode_kendaraan',
             'kode_helper' => 'nullable|array',
@@ -213,7 +213,6 @@ class FpbController extends Controller
                 'no_fpb' => $no_fpb,
                 'tanggal' => $request->tanggal,
                 'kode_cabang' => $kode_cabang,
-                'kode_salesman' => $request->kode_salesman,
                 'area_rute' => $request->area_rute,
                 'kode_driver' => $request->kode_driver,
                 'kode_kendaraan' => $request->kode_kendaraan ?: null,
@@ -253,7 +252,7 @@ class FpbController extends Controller
     public function show($no_fpb)
     {
         $no_fpb = Crypt::decrypt($no_fpb);
-        $fpb = Fpb::with(['helpers.driverhelper', 'driver', 'kendaraan', 'salesman', 'cabang'])
+        $fpb = Fpb::with(['helpers.driverhelper', 'driver', 'kendaraan', 'cabang'])
             ->where('no_fpb', $no_fpb)
             ->firstOrFail();
 
@@ -336,13 +335,12 @@ class FpbController extends Controller
             ->get();
 
         $allDriverHelper = Driverhelper::where('kode_cabang', $activeCabang)
+            ->where('status_aktif_driver_helper', 1)
             ->orderBy('nama_driver_helper')
             ->get();
 
-        $drivers = $allDriverHelper->where('posisi', 'D');
-        $helpers = $allDriverHelper->where('posisi', 'H');
-        if ($drivers->isEmpty()) $drivers = $allDriverHelper;
-        if ($helpers->isEmpty()) $helpers = $allDriverHelper;
+        $drivers = $allDriverHelper;
+        $helpers = $allDriverHelper;
 
         $kendaraan = Kendaraan::where('kode_cabang', $activeCabang)
             ->where('status_aktif_kendaraan', 1)
@@ -418,7 +416,6 @@ class FpbController extends Controller
 
         $rules = [
             'tanggal' => 'required|date',
-            'kode_salesman' => 'required|exists:salesman,kode_salesman',
             'kode_driver' => 'required|exists:driver_helper,kode_driver_helper',
             'kode_kendaraan' => 'nullable|exists:kendaraan,kode_kendaraan',
             'kode_helper' => 'nullable|array',
@@ -436,7 +433,6 @@ class FpbController extends Controller
             $fpb->update([
                 'tanggal' => $request->tanggal,
                 'kode_cabang' => $kode_cabang,
-                'kode_salesman' => $request->kode_salesman,
                 'area_rute' => $request->area_rute,
                 'kode_driver' => $request->kode_driver,
                 'kode_kendaraan' => $request->kode_kendaraan ?: null,

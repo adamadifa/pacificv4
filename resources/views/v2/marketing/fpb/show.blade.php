@@ -53,7 +53,7 @@
                 <circle cx="100" cy="100" r="50" />
             </svg>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/15 relative z-10 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/15 relative z-10 text-xs">
             <div class="p-3 sm:p-3.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Tanggal</span>
                 <span class="font-bold font-mono-num mt-0.5 block">{{ DateToIndo($fpb->tanggal) }}</span>
@@ -61,10 +61,6 @@
             <div class="p-3 sm:p-3.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Cabang</span>
                 <span class="font-bold mt-0.5 block">{{ $fpb->cabang->nama_cabang ?? $fpb->kode_cabang }}</span>
-            </div>
-            <div class="p-3 sm:p-3.5">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Salesman</span>
-                <span class="font-bold mt-0.5 block">{{ $fpb->salesman->nama_salesman ?? $fpb->kode_salesman }}</span>
             </div>
             <div class="p-3 sm:p-3.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Driver</span>

@@ -53,6 +53,26 @@
         </div>
     @endhasanyrole
 
+    <!-- Status Aktif -->
+    <div class="field-group">
+        <label for="status_aktif_driver_helper_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+            Status <span class="text-rose-500">*</span>
+        </label>
+        <div class="relative">
+            <div class="input-prefix-icon absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-10 transition-colors">
+                <i data-lucide="toggle-right" class="w-4 h-4"></i>
+            </div>
+            <select name="status_aktif_driver_helper" id="status_aktif_driver_helper_create"
+                class="w-full h-[36px] pl-9 pr-8 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition appearance-none cursor-pointer">
+                <option value="1" selected>Aktif</option>
+                <option value="0">Non Aktif</option>
+            </select>
+            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </div>
+        </div>
+    </div>
+
     <!-- Submit Button -->
     <div class="pt-1.5">
         <button type="submit" id="btnSubmitDriverhelper" data-loading-text="Menyimpan Driver..."

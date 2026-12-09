@@ -28,11 +28,6 @@ class PengirimanDriver extends Model
         return $this->belongsTo(Driverhelper::class, 'kode_driver', 'kode_driver_helper');
     }
 
-    public function salesman()
-    {
-        return $this->belongsTo(Salesman::class, 'kode_salesman', 'kode_salesman');
-    }
-
     public function cabang()
     {
         return $this->belongsTo(Cabang::class, 'kode_cabang', 'kode_cabang');

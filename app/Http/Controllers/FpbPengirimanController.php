@@ -46,17 +46,12 @@ class FpbPengirimanController extends Controller
                 ->get();
 
             $allDriverHelper = Driverhelper::where('kode_cabang', $userCabang)
+                ->where('status_aktif_driver_helper', 1)
                 ->orderBy('nama_driver_helper')
                 ->get();
 
-            $drivers = $allDriverHelper->where('posisi', 'D')->values();
-            $helpers = $allDriverHelper->where('posisi', 'H')->values();
-            if ($drivers->isEmpty()) {
-                $drivers = $allDriverHelper->values();
-            }
-            if ($helpers->isEmpty()) {
-                $helpers = $allDriverHelper->values();
-            }
+            $drivers = $allDriverHelper->values();
+            $helpers = $allDriverHelper->values();
 
             $kendaraan = Kendaraan::where('kode_cabang', $userCabang)
                 ->where('status_aktif_kendaraan', 1)
@@ -103,17 +98,12 @@ class FpbPengirimanController extends Controller
 
         $allDriverHelper = Driverhelper::select('kode_driver_helper', 'nama_driver_helper', 'posisi')
             ->where('kode_cabang', $kode_cabang)
+            ->where('status_aktif_driver_helper', 1)
             ->orderBy('nama_driver_helper')
             ->get();
 
-        $drivers = $allDriverHelper->where('posisi', 'D')->values();
-        $helpers = $allDriverHelper->where('posisi', 'H')->values();
-        if ($drivers->isEmpty()) {
-            $drivers = $allDriverHelper->values();
-        }
-        if ($helpers->isEmpty()) {
-            $helpers = $allDriverHelper->values();
-        }
+        $drivers = $allDriverHelper->values();
+        $helpers = $allDriverHelper->values();
 
         $kendaraan = Kendaraan::select('kode_kendaraan', 'no_polisi', 'merek')
             ->where('kode_cabang', $kode_cabang)
@@ -138,6 +128,7 @@ class FpbPengirimanController extends Controller
         $kode_cabang = $canSelectAllCabang ? $request->get('kode_cabang') : $user->kode_cabang;
         $kode_salesman = $request->get('kode_salesman');
         $kode_wilayah = $request->get('kode_wilayah');
+        $status_fpb = $request->get('status_fpb');
         $tanggal = $request->get('tanggal');
 
         if (empty($kode_cabang) || empty($tanggal)) {
@@ -184,6 +175,12 @@ class FpbPengirimanController extends Controller
 
         if (!empty($kode_wilayah)) {
             $query->where('p.kode_wilayah', $kode_wilayah);
+        }
+
+        if ($status_fpb === 'sudah') {
+            $query->whereNotNull('ff.no_fpb');
+        } elseif ($status_fpb === 'belum') {
+            $query->whereNull('ff.no_fpb');
         }
 
         $fakturs = $query->get();
@@ -267,14 +264,6 @@ class FpbPengirimanController extends Controller
 
         $kode_cabang = $canSelectAllCabang ? $request->kode_cabang : $user->kode_cabang;
 
-        // Tentukan kode_salesman: dari filter jika dipilih, atau dari faktur pertama yang diceklis
-        $kode_salesman = $request->kode_salesman;
-        if (empty($kode_salesman)) {
-            $kode_salesman = DB::table('marketing_penjualan')
-                ->whereIn('no_faktur', $noFakturList)
-                ->value('kode_salesman');
-        }
-
         DB::beginTransaction();
         try {
             $fpbSeqByYm = [];
@@ -302,7 +291,6 @@ class FpbPengirimanController extends Controller
                     'no_fpb' => $no_fpb,
                     'tanggal' => $tanggal,
                     'kode_cabang' => $kode_cabang,
-                    'kode_salesman' => $kode_salesman,
                     'area_rute' => $team['area_rute'] ?? null,
                     'kode_driver' => $team['kode_driver'],
                     'kode_kendaraan' => !empty($team['kode_kendaraan']) ? $team['kode_kendaraan'] : null,
@@ -351,7 +339,6 @@ class FpbPengirimanController extends Controller
                     'no_pengiriman' => $no_pengiriman,
                     'tanggal' => $tanggal,
                     'kode_cabang' => $kode_cabang,
-                    'kode_salesman' => $kode_salesman,
                     'kode_driver' => $team['kode_driver'],
                     'keterangan' => $keteranganPd ?: null,
                     'id_user' => $user->id,
@@ -410,5 +397,120 @@ class FpbPengirimanController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    public function cetaklaporan(Request $request)
+    {
+        $user = auth()->user();
+        $canSelectAllCabang = $user->kode_cabang === 'PST' || $user->hasRole(config('global.roles_access_all_cabang'));
+
+        $rules = [
+            'dari' => 'required|date',
+            'sampai' => 'required|date',
+        ];
+        if ($canSelectAllCabang) {
+            $rules['kode_cabang'] = 'required|exists:cabang,kode_cabang';
+        }
+        $request->validate($rules);
+
+        $kode_cabang = $canSelectAllCabang ? $request->kode_cabang : $user->kode_cabang;
+        $dari = $request->dari;
+        $sampai = $request->sampai;
+        $cabang = Cabang::where('kode_cabang', $kode_cabang)->first();
+
+        $driverQtySub = DB::table('marketing_pengiriman_driver as pd')
+            ->join('marketing_pengiriman_driver_detail as pdd', 'pd.no_pengiriman', '=', 'pdd.no_pengiriman')
+            ->where('pd.kode_cabang', $kode_cabang)
+            ->whereBetween('pd.tanggal', [$dari, $sampai])
+            ->groupBy('pd.kode_driver')
+            ->select('pd.kode_driver as kode_driver_helper', DB::raw('SUM(pdd.qty) as qty_driver'));
+
+        $pengirimanTotalsSub = DB::table('marketing_pengiriman_driver as pd')
+            ->join('marketing_pengiriman_driver_detail as pdd', 'pd.no_pengiriman', '=', 'pdd.no_pengiriman')
+            ->where('pd.kode_cabang', $kode_cabang)
+            ->whereBetween('pd.tanggal', [$dari, $sampai])
+            ->groupBy('pd.no_pengiriman')
+            ->select('pd.no_pengiriman', DB::raw('SUM(pdd.qty) as total_qty'));
+
+        $helperCountSub = DB::table('marketing_pengiriman_driver_helper')
+            ->groupBy('no_pengiriman')
+            ->select('no_pengiriman', DB::raw('COUNT(*) as jml_helper'));
+
+        $helperQtySub = DB::table('marketing_pengiriman_driver_helper as pdh')
+            ->join('marketing_pengiriman_driver as pd', 'pdh.no_pengiriman', '=', 'pd.no_pengiriman')
+            ->joinSub($pengirimanTotalsSub, 'pt', 'pdh.no_pengiriman', '=', 'pt.no_pengiriman')
+            ->joinSub($helperCountSub, 'hc', 'pdh.no_pengiriman', '=', 'hc.no_pengiriman')
+            ->where('pd.kode_cabang', $kode_cabang)
+            ->whereBetween('pd.tanggal', [$dari, $sampai])
+            ->groupBy('pdh.kode_driver_helper')
+            ->select('pdh.kode_driver_helper', DB::raw('SUM(ROUND(pt.total_qty / hc.jml_helper, 3)) as qty_helper'));
+
+        $rekap = DB::table('driver_helper as dh')
+            ->leftJoinSub($driverQtySub, 'dq', 'dh.kode_driver_helper', '=', 'dq.kode_driver_helper')
+            ->leftJoinSub($helperQtySub, 'hq', 'dh.kode_driver_helper', '=', 'hq.kode_driver_helper')
+            ->where('dh.kode_cabang', $kode_cabang)
+            ->where(function ($q) {
+                $q->whereNotNull('dq.qty_driver')
+                    ->orWhereNotNull('hq.qty_helper');
+            })
+            ->select(
+                'dh.kode_driver_helper',
+                'dh.nama_driver_helper',
+                'dh.posisi',
+                DB::raw('COALESCE(dq.qty_driver, 0) as qty_driver'),
+                DB::raw('COALESCE(hq.qty_helper, 0) as qty_helper')
+            )
+            ->orderBy('dh.nama_driver_helper')
+            ->get();
+
+        $produk = Produk::select('kode_produk', 'nama_produk')
+            ->where('status_aktif_produk', 1)
+            ->orderBy('urutan')
+            ->orderBy('kode_produk')
+            ->get();
+
+        $pengirimanPerProduk = DB::table('marketing_pengiriman_driver as pd')
+            ->join('marketing_pengiriman_driver_detail as pdd', 'pd.no_pengiriman', '=', 'pdd.no_pengiriman')
+            ->where('pd.kode_cabang', $kode_cabang)
+            ->whereBetween('pd.tanggal', [$dari, $sampai])
+            ->groupBy('pdd.kode_produk')
+            ->select('pdd.kode_produk', DB::raw('SUM(pdd.qty) as total_qty'))
+            ->pluck('total_qty', 'kode_produk')
+            ->toArray();
+
+        $fpbFakturList = DB::table('marketing_fpb_faktur as ff')
+            ->join('marketing_fpb as f', 'ff.no_fpb', '=', 'f.no_fpb')
+            ->where('f.kode_cabang', $kode_cabang)
+            ->whereBetween('f.tanggal', [$dari, $sampai])
+            ->distinct()
+            ->pluck('ff.no_faktur')
+            ->toArray();
+
+        $fpbPerProduk = empty($fpbFakturList)
+            ? []
+            : DB::table('marketing_penjualan_detail as d')
+                ->join('produk_harga as ph', 'd.kode_harga', '=', 'ph.kode_harga')
+                ->join('produk as pr', 'ph.kode_produk', '=', 'pr.kode_produk')
+                ->whereIn('d.no_faktur', $fpbFakturList)
+                ->groupBy('pr.kode_produk')
+                ->select('pr.kode_produk', DB::raw('SUM(d.jumlah / pr.isi_pcs_dus) as total_qty'))
+                ->pluck('total_qty', 'kode_produk')
+                ->toArray();
+
+        if ($request->export === 'true') {
+            header('Content-type: application/vnd-ms-excel');
+            header("Content-Disposition: attachment; filename=Laporan_Pengiriman_Driver_{$kode_cabang}_{$dari}_{$sampai}.xls");
+        }
+
+        return view('v2.marketing.fpbpengiriman.cetak_laporan', compact(
+            'cabang',
+            'kode_cabang',
+            'dari',
+            'sampai',
+            'rekap',
+            'produk',
+            'pengirimanPerProduk',
+            'fpbPerProduk'
+        ));
     }
 }

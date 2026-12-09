@@ -33,11 +33,6 @@ class Fpb extends Model
         return $this->belongsTo(Kendaraan::class, 'kode_kendaraan', 'kode_kendaraan');
     }
 
-    public function salesman()
-    {
-        return $this->belongsTo(Salesman::class, 'kode_salesman', 'kode_salesman');
-    }
-
     public function cabang()
     {
         return $this->belongsTo(Cabang::class, 'kode_cabang', 'kode_cabang');

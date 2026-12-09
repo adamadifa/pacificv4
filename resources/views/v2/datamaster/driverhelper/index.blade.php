@@ -65,6 +65,22 @@
                 </div>
             @endhasanyrole
 
+            <!-- Filter Status Aktif -->
+            <div class="w-full sm:w-44 relative">
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="toggle-right" class="w-3.5 h-3.5"></i>
+                </div>
+                <select name="status_aktif_driver_helper"
+                    class="w-full h-[34px] pl-8 pr-7 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition appearance-none cursor-pointer">
+                    <option value="">Semua Status</option>
+                    <option value="1" {{ request('status_aktif_driver_helper') === '1' ? 'selected' : '' }}>Aktif</option>
+                    <option value="0" {{ request('status_aktif_driver_helper') === '0' ? 'selected' : '' }}>Non Aktif</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </div>
+            </div>
+
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <!-- Submit Button -->
                 <button type="submit"
@@ -74,7 +90,7 @@
                 </button>
 
                 <!-- Reset Button -->
-                @if (request('nama_driver_helper') || request('kode_cabang_search'))
+                @if (request('nama_driver_helper') || request('kode_cabang_search') || request('status_aktif_driver_helper') !== null && request('status_aktif_driver_helper') !== '')
                     <a href="{{ route('driverhelper.index') }}"
                         class="inline-flex items-center justify-center gap-1 h-[34px] px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -94,7 +110,7 @@
                 <thead>
                     <!-- Row 1: Title Strip -->
                     <tr class="bg-[#284c9a] text-white">
-                        <th colspan="5" class="px-4 py-3 bg-[#284c9a] text-white border-0">
+                        <th colspan="6" class="px-4 py-3 bg-[#284c9a] text-white border-0">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="users" class="w-4 h-4 text-blue-200"></i>
@@ -112,6 +128,7 @@
                         <th class="py-2.5 px-4 w-36 font-bold uppercase tracking-wider text-white/90 border-none">KODE</th>
                         <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-white/90 border-none">NAMA DRIVER / HELPER</th>
                         <th class="py-2.5 px-4 w-40 font-bold uppercase tracking-wider text-white/90 border-none">CABANG</th>
+                        <th class="py-2.5 px-4 text-center w-28 font-bold uppercase tracking-wider text-white/90 border-none">STATUS</th>
                         <th class="py-2.5 px-4 text-center w-20 font-bold uppercase tracking-wider text-white/90 border-none">AKSI</th>
                     </tr>
                 </thead>
@@ -141,6 +158,14 @@
                                     {{ $d->nama_cabang ?? $d->kode_cabang }}
                                 </span>
                             </td>
+                            <!-- Status -->
+                            <td class="py-1.5 px-3 text-center border-r border-slate-100 dark:border-slate-800/60">
+                                @if (($d->status_aktif_driver_helper ?? '1') == '1')
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60">Aktif</span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60">Non Aktif</span>
+                                @endif
+                            </td>
                             <!-- Aksi -->
                             <td class="py-1.5 px-3 text-center">
                                 <div class="flex items-center justify-center gap-1">
@@ -169,7 +194,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-8 text-center text-slate-400">
+                            <td colspan="6" class="py-8 text-center text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-1.5">
                                     <i data-lucide="users-round" class="w-8 h-8 text-slate-300 dark:text-slate-600 stroke-[1.5]"></i>
                                     <span class="text-xs font-semibold">Belum ada data driver / helper</span>

@@ -2354,6 +2354,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/fpbpengiriman/getbycabang', 'getbycabang')->name('fpbpengiriman.getbycabang');
             Route::get('/fpbpengiriman/getfaktur', 'getfaktur')->name('fpbpengiriman.getfaktur');
             Route::post('/fpbpengiriman/store', 'store')->name('fpbpengiriman.store');
+            Route::get('/fpbpengiriman/cetaklaporan', 'cetaklaporan')->name('fpbpengiriman.cetaklaporan');
         });
 
     //SFA

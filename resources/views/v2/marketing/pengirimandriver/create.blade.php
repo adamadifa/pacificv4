@@ -71,23 +71,6 @@
                 @endif
 
                 <div>
-                    <label for="kode_salesman" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                        Nama Sales <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
-                            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                        </div>
-                        <select name="kode_salesman" id="kode_salesman" class="select2Salesman w-full">
-                            <option value="">Pilih Salesman</option>
-                            @foreach ($salesman as $s)
-                                <option value="{{ $s->kode_salesman }}">{{ $s->nama_salesman }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div>
                     <label for="kode_driver" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                         Driver (1 Orang) <span class="text-rose-500">*</span>
                     </label>
@@ -190,34 +173,27 @@
             });
         }
 
-        $('.select2Salesman').select2({ placeholder: 'Pilih Salesman', width: '100%' });
         $('.select2Driver').select2({ placeholder: 'Pilih Driver', width: '100%' });
         $('.select2Helper').select2({ placeholder: 'Pilih Helper (bisa lebih dari 1)', width: '100%' });
 
         @if ($isPst)
         $('#kode_cabang').on('change', function() {
             const kodeCabang = $(this).val();
-            const $salesman = $('#kode_salesman');
             const $driver = $('#kode_driver');
             const $helper = $('#kode_helper');
 
-            $salesman.html('<option value="">Pilih Salesman</option>').trigger('change');
             $driver.html('<option value="">Pilih Driver</option>').trigger('change');
             $helper.html('').trigger('change');
 
             if (!kodeCabang) return;
 
             $.get("{{ route('pengirimandriver.getbycabang') }}", { kode_cabang: kodeCabang }, function(res) {
-                res.salesman.forEach(function(s) {
-                    $salesman.append(`<option value="${s.kode_salesman}">${s.nama_salesman}</option>`);
-                });
                 res.drivers.forEach(function(d) {
                     $driver.append(`<option value="${d.kode_driver_helper}">${d.nama_driver_helper}</option>`);
                 });
                 res.helpers.forEach(function(h) {
                     $helper.append(`<option value="${h.kode_driver_helper}">${h.nama_driver_helper}</option>`);
                 });
-                $salesman.trigger('change');
                 $driver.trigger('change');
                 $helper.trigger('change');
             });
@@ -275,7 +251,6 @@
                 { id: '#kode_cabang', msg: 'Cabang wajib dipilih.' },
                 @endif
                 { id: '#tanggal', msg: 'Tanggal wajib diisi.' },
-                { id: '#kode_salesman', msg: 'Salesman wajib dipilih.' },
                 { id: '#kode_driver', msg: 'Driver wajib dipilih.' }
             ];
 

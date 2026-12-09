@@ -22,6 +22,11 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnOpenCetakLaporan"
+                class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-[#284c9a] dark:text-blue-400"></i>
+                <span>Cetak Laporan</span>
+            </button>
             <button type="button" id="btnBuatTimPengiriman" disabled
                 class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
                 <i data-lucide="truck" class="w-3.5 h-3.5"></i>
@@ -71,7 +76,7 @@
             @endif
 
             <!-- Salesman (Bisa All Salesman) -->
-            <div class="lg:col-span-3 relative">
+            <div class="lg:col-span-2 relative">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                     <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
                 </div>
@@ -84,7 +89,7 @@
             </div>
 
             <!-- Wilayah (Bisa All Wilayah) -->
-            <div class="lg:col-span-3 relative">
+            <div class="lg:col-span-2 relative">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                 </div>
@@ -94,6 +99,21 @@
                         <option value="{{ $w->kode_wilayah }}">{{ $w->nama_wilayah }}</option>
                     @endforeach
                 </select>
+            </div>
+
+            <!-- Status FPB -->
+            <div class="lg:col-span-2 relative">
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                    <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                </div>
+                <select id="filter_status" class="w-full h-[34px] pl-8 pr-7 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition appearance-none cursor-pointer">
+                    <option value="">Semua Status</option>
+                    <option value="belum">Belum FPB</option>
+                    <option value="sudah">Sudah FPB</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </div>
             </div>
 
             <!-- Tombol Tampilkan -->
@@ -283,6 +303,101 @@
         </form>
     </div>
 </div>
+
+<!-- MODAL CETAK LAPORAN PENGIRIMAN DRIVER (STATIC BACKDROP, CLEAN HEADER) -->
+<div id="modalCetakLaporan" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col">
+        <!-- Header Modal Bersih -->
+        <div class="flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+                <i data-lucide="printer" class="w-4 h-4 text-[#284c9a] dark:text-blue-400"></i>
+                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">Cetak Laporan Pengiriman Driver</h4>
+            </div>
+            <button type="button" class="btnCloseCetakLaporan w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form id="formCetakLaporan" action="{{ route('fpbpengiriman.cetaklaporan') }}" method="GET" target="_blank" class="p-4 space-y-3">
+            <input type="hidden" name="export" id="cetak_export" value="false">
+
+            @if ($canSelectAllCabang)
+                <div>
+                    <label for="cetak_kode_cabang" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                        Cabang <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <select name="kode_cabang" id="cetak_kode_cabang" class="select2-cetak w-full h-[36px] pl-9 pr-7 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+                            <option value="">Pilih Cabang</option>
+                            @foreach ($cabang as $c)
+                                <option value="{{ $c->kode_cabang }}">{{ $c->kode_cabang }} - {{ $c->nama_cabang }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            @else
+                <input type="hidden" name="kode_cabang" id="cetak_kode_cabang" value="{{ $userCabang }}">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Cabang</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" value="Cabang: {{ $userCabang }}" readonly
+                            class="w-full h-[36px] pl-8 pr-3 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 cursor-not-allowed">
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                <div>
+                    <label for="cetak_dari" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                        Dari Tanggal <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" name="dari" id="cetak_dari" value="{{ date('Y-m-01') }}" placeholder="Pilih Tanggal" readonly
+                            class="flatpickr-date w-full h-[36px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="cetak_sampai" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                        Sampai Tanggal <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" name="sampai" id="cetak_sampai" value="{{ date('Y-m-d') }}" placeholder="Pilih Tanggal" readonly
+                            class="flatpickr-date w-full h-[36px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" class="btnCloseCetakLaporan h-[36px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="btnExportExcelLaporan"
+                    class="inline-flex items-center justify-center gap-1.5 h-[36px] px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span>Export Excel</span>
+                </button>
+                <button type="submit" id="btnSubmitCetakLaporan"
+                    class="inline-flex items-center justify-center gap-1.5 h-[36px] px-4 rounded-lg bg-[#284c9a] hover:bg-[#1e3a78] text-white text-xs font-bold transition shadow-xs cursor-pointer">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Cetak</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('myscript')
@@ -433,6 +548,7 @@
             const kodeCabang = $('#filter_cabang').val();
             const kodeSalesman = $('#filter_salesman').val();
             const kodeWilayah = $('#filter_wilayah').val();
+            const statusFpb = $('#filter_status').val();
             const totalCols = 6 + produkList.length;
 
             if (!kodeCabang) {
@@ -464,7 +580,8 @@
                 tanggal: tanggal,
                 kode_cabang: kodeCabang,
                 kode_salesman: kodeSalesman,
-                kode_wilayah: kodeWilayah
+                kode_wilayah: kodeWilayah,
+                status_fpb: statusFpb
             }, function(res) {
                 const fakturs = res.fakturs || [];
                 fakturDataMap = {};
@@ -537,6 +654,11 @@
         }
 
         $('#btnFilterFaktur').on('click', loadFaktur);
+        $('#filter_status').on('change', function() {
+            if ($('#filter_cabang').val()) {
+                loadFaktur();
+            }
+        });
 
         $('#checkAllFaktur').on('change', function() {
             const checked = $(this).is(':checked');
@@ -1012,6 +1134,90 @@
         if (!canSelectAllCabang) {
             loadFaktur();
         }
+
+        // Modal Cetak Laporan Pengiriman Driver
+        if ($.fn.select2 && $('#cetak_kode_cabang').is('select')) {
+            $('#cetak_kode_cabang').select2({
+                width: '100%',
+                allowClear: true,
+                placeholder: 'Pilih Cabang'
+            }).on('select2:select select2:clear', function() {
+                clearFieldError($(this));
+            });
+        }
+
+        $('#btnOpenCetakLaporan').on('click', function() {
+            if (canSelectAllCabang && $('#filter_cabang').val()) {
+                $('#cetak_kode_cabang').val($('#filter_cabang').val()).trigger('change');
+            }
+            $('#modalCetakLaporan').removeClass('hidden').addClass('flex');
+            if (window.lucide) lucide.createIcons();
+        });
+
+        $('.btnCloseCetakLaporan').on('click', function() {
+            $('#modalCetakLaporan').removeClass('flex').addClass('hidden');
+        });
+
+        $('#formCetakLaporan').on('input change', 'input, select', function() {
+            clearFieldError($(this));
+        });
+
+        function validateCetakLaporan() {
+            let firstError = null;
+            if (canSelectAllCabang) {
+                const $cab = $('#cetak_kode_cabang');
+                if (!($cab.val() || '').trim()) {
+                    markFieldError($cab, 'Cabang wajib dipilih.');
+                    if (!firstError) firstError = $cab;
+                }
+            }
+
+            const $dari = $('#cetak_dari');
+            if (!($dari.val() || '').trim()) {
+                markFieldError($dari, 'Tanggal awal wajib diisi.');
+                if (!firstError) firstError = $dari;
+            }
+
+            const $sampai = $('#cetak_sampai');
+            if (!($sampai.val() || '').trim()) {
+                markFieldError($sampai, 'Tanggal akhir wajib diisi.');
+                if (!firstError) firstError = $sampai;
+            }
+
+            if (firstError) {
+                firstError.focus();
+                return false;
+            }
+            return true;
+        }
+
+        $('#btnExportExcelLaporan').on('click', function() {
+            if (!validateCetakLaporan()) return;
+            $('#cetak_export').val('true');
+            $('#formCetakLaporan')[0].submit();
+        });
+
+        $('#formCetakLaporan').on('submit', function(e) {
+            if (!validateCetakLaporan()) {
+                e.preventDefault();
+                return;
+            }
+            $('#cetak_export').val('false');
+
+            const $btn = $('#btnSubmitCetakLaporan');
+            const originalHtml = $btn.html();
+            $btn.prop('disabled', true).addClass('opacity-75 cursor-not-allowed pointer-events-none').html(`
+                <svg class="animate-spin h-3.5 w-3.5 text-white shrink-0 inline-block" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span>Mencetak...</span>
+            `);
+            setTimeout(function() {
+                $btn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none').html(originalHtml);
+                if (window.lucide) lucide.createIcons();
+            }, 2500);
+        });
     });
 </script>
 @endpush
