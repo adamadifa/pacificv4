@@ -256,9 +256,17 @@
                         <p id="modalDpbSubtitle" class="text-[10px] text-slate-400">Kelola rincian data DPB</p>
                     </div>
                 </div>
-                <button type="button" class="btn-close-modal w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btnScreenshotModalDpb"
+                        class="hidden inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-[#284c9a] hover:text-white hover:border-[#284c9a] text-slate-600 dark:text-slate-300 text-[11px] font-bold transition cursor-pointer"
+                        title="Screenshot Seluruh Modal">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        <span>Screenshot</span>
+                    </button>
+                    <button type="button" class="btn-close-modal w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Modal Body (Loaded via AJAX) -->
@@ -356,9 +364,10 @@
         const $modalTitleDpb = $('#modalDpbTitle');
         const $modalSubtitleDpb = $('#modalDpbSubtitle');
 
-        function openModalDpb(title, subtitle, sizeClass) {
+        function openModalDpb(title, subtitle, sizeClass, showScreenshot = false) {
             $modalTitleDpb.text(title);
             $modalSubtitleDpb.text(subtitle);
+            $('#btnScreenshotModalDpb').toggleClass('hidden', !showScreenshot);
             $modalDialogDpb.removeClass(function(index, className) {
                 return (className.match(/(^|\s)\S*max-w-\S+/g) || []).join(' ');
             });
@@ -372,6 +381,7 @@
 
         function closeModalDpb() {
             $modalDpb.addClass('hidden');
+            $('#btnScreenshotModalDpb').addClass('hidden').removeData('no-dpb');
             $('body').removeClass('overflow-hidden');
             $modalContentDpb.html(`
                 <div class="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
@@ -446,7 +456,8 @@
         // Click Create DPB
         $('#btnCreateDpb').on('click', function(e) {
             e.preventDefault();
-            openModalDpb('Buat DPB Baru', 'Input data pengambilan barang salesmen', '!max-w-4xl');
+            $('#btnScreenshotModalDpb').data('no-dpb', 'Create_DPB');
+            openModalDpb('Buat DPB Baru', 'Input data pengambilan barang salesmen', '!max-w-4xl', true);
             $.ajax({
                 url: '/dpb/create',
                 type: 'GET',
@@ -496,7 +507,9 @@
         $('.btnEditDpb').on('click', function(e) {
             e.preventDefault();
             const noDpb = $(this).data('no-dpb');
-            openModalDpb('Edit Data DPB', 'Perbarui data penugasan DPB', '!max-w-[96vw] 2xl:!max-w-[1440px] xl:!max-w-[1360px]');
+            const label = $(this).closest('tr').find('td:nth-child(2)').text().trim() || 'DPB';
+            $('#btnScreenshotModalDpb').data('no-dpb', `Edit_DPB_${label}`);
+            openModalDpb('Edit Data DPB', 'Perbarui data penugasan DPB', '!max-w-[96vw] 2xl:!max-w-[1440px] xl:!max-w-[1360px]', true);
             $.ajax({
                 url: `/dpb/${noDpb}/edit`,
                 type: 'GET',
@@ -565,6 +578,124 @@
                     form.submit();
                 }
             });
+        });
+
+        // Screenshot seluruh isi Modal Edit DPB (full height & width tanpa terpotong scroll)
+        function loadHtml2Canvas() {
+            return new Promise(function(resolve, reject) {
+                if (typeof window.html2canvas === 'function') {
+                    resolve(window.html2canvas);
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                script.onload = function() { resolve(window.html2canvas); };
+                script.onerror = function() { reject(new Error('Gagal memuat library screenshot (html2canvas).')); };
+                document.head.appendChild(script);
+            });
+        }
+
+        $('#btnScreenshotModalDpb').on('click', async function() {
+            const $btn = $(this);
+            const originalHtml = $btn.html();
+            const noDpbLabel = ($btn.data('no-dpb') || 'DPB').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            $btn.prop('disabled', true).addClass('opacity-75 cursor-not-allowed').html(`
+                <svg class="animate-spin h-3.5 w-3.5 shrink-0 inline-block" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span>Memproses...</span>
+            `);
+
+            try {
+                const html2canvas = await loadHtml2Canvas();
+                const liveDialog = $modalDialogDpb[0];
+
+                // Hitung lebar maksimum termasuk tabel yang overflow horizontal
+                let maxContentWidth = liveDialog.scrollWidth;
+                $modalDialogDpb.find('.overflow-x-auto').each(function() {
+                    if (this.scrollWidth + 48 > maxContentWidth) {
+                        maxContentWidth = this.scrollWidth + 48;
+                    }
+                });
+
+                const canvas = await html2canvas(liveDialog, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
+                    width: maxContentWidth,
+                    windowWidth: maxContentWidth + 100,
+                    onclone: function(clonedDoc) {
+                        const clonedModal = clonedDoc.getElementById('modalDpb');
+                        if (!clonedModal) return;
+
+                        const clonedWrapper = clonedModal.querySelector('.modal-wrapper');
+                        const clonedDialog = clonedModal.querySelector('.modal-dialog');
+                        const clonedContent = clonedModal.querySelector('#modalDpbContent');
+
+                        if (clonedWrapper) {
+                            clonedWrapper.style.overflow = 'visible';
+                            clonedWrapper.style.height = 'auto';
+                            clonedWrapper.style.display = 'block';
+                        }
+
+                        if (clonedDialog) {
+                            clonedDialog.style.maxHeight = 'none';
+                            clonedDialog.style.height = 'auto';
+                            clonedDialog.style.maxWidth = 'none';
+                            clonedDialog.style.width = maxContentWidth + 'px';
+                        }
+
+                        if (clonedContent) {
+                            clonedContent.style.overflow = 'visible';
+                            clonedContent.style.maxHeight = 'none';
+                            clonedContent.style.height = 'auto';
+                        }
+
+                        clonedModal.querySelectorAll('.overflow-x-auto, .overflow-y-auto').forEach(function(el) {
+                            el.style.overflow = 'visible';
+                            el.style.maxHeight = 'none';
+                        });
+
+                        // Sembunyikan tombol screenshot & close di hasil gambar
+                        const btnShot = clonedModal.querySelector('#btnScreenshotModalDpb');
+                        const btnClose = clonedModal.querySelector('.btn-close-modal');
+                        if (btnShot) btnShot.style.display = 'none';
+                        if (btnClose) btnClose.style.display = 'none';
+
+                        // Sinkronkan nilai input/select terbaru ke DOM clone
+                        const liveInputs = liveDialog.querySelectorAll('input, textarea, select');
+                        const clonedInputs = clonedDialog.querySelectorAll('input, textarea, select');
+                        liveInputs.forEach(function(liveEl, idx) {
+                            const clonedEl = clonedInputs[idx];
+                            if (!clonedEl) return;
+                            if (liveEl.tagName === 'SELECT') {
+                                clonedEl.selectedIndex = liveEl.selectedIndex;
+                            } else if (liveEl.type === 'checkbox' || liveEl.type === 'radio') {
+                                clonedEl.checked = liveEl.checked;
+                            } else {
+                                clonedEl.value = liveEl.value;
+                                clonedEl.setAttribute('value', liveEl.value);
+                            }
+                        });
+                    }
+                });
+
+                const link = document.createElement('a');
+                link.download = `${noDpbLabel}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (err) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast('error', err.message || 'Gagal mengambil screenshot.');
+                } else {
+                    alert(err.message || 'Gagal mengambil screenshot.');
+                }
+            } finally {
+                $btn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed').html(originalHtml);
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
         });
     });
 </script>

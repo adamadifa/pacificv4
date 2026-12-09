@@ -257,6 +257,52 @@
             </div>
         </div>
 
+        @if (!empty($pengirimanDriver))
+            <!-- CARD 3B: PENGIRIMAN DRIVER TERKAIT -->
+            <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+                <div class="bg-[#284c9a] px-3.5 py-2 flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="truck" class="w-3.5 h-3.5 text-blue-200"></i>
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Pengiriman Driver Terkait ({{ $pengirimanDriver->no_pengiriman }})</h4>
+                    </div>
+                    <button type="button" id="btnSyncPengirimanFpb"
+                        class="h-[26px] px-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        <span>Samakan dengan Permintaan FPB</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-[#1e3a78]">
+                                @foreach ($produk as $p)
+                                    <th class="py-2 px-1.5 text-[11px] font-bold uppercase tracking-wider text-white/90 text-center min-w-[64px]" title="{{ $p->nama_produk }}">
+                                        {{ $p->kode_produk }}
+                                    </th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                                @foreach ($produk as $p)
+                                    @php
+                                        $pdRaw = $pengirimanQtyMap[$p->kode_produk] ?? null;
+                                        $pdFormatted = $pdRaw !== null && (float) $pdRaw > 0 ? rtrim(rtrim(number_format((float) $pdRaw, 2, ',', '.'), '0'), ',') : '';
+                                    @endphp
+                                    <td class="py-2 px-1.5 text-center">
+                                        <input type="text" inputmode="decimal" name="pengiriman_produk[{{ $p->kode_produk }}]"
+                                            value="{{ $pdFormatted }}"
+                                            data-kode="{{ $p->kode_produk }}"
+                                            class="pengiriman-qty-input w-14 h-[30px] px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-num text-center text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#284c9a]">
+                                    </td>
+                                @endforeach
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
         <!-- CARD 4: CATATAN & SUBMIT -->
         <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-3 sm:p-3.5 space-y-3">
             <div>
@@ -551,6 +597,45 @@
             const $btn = $("#btnSimpan");
             $btn.prop('disabled', true).addClass('opacity-75 cursor-not-allowed pointer-events-none');
             $btn.html(`<svg class="animate-spin h-3.5 w-3.5 text-white shrink-0 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>Menyimpan...</span>`);
+        });
+
+        function formatIndoDecimalInput(val) {
+            let clean = (val || '').toString().replace(/[^0-9,]/g, '');
+            const commaIdx = clean.indexOf(',');
+            let intPart = commaIdx !== -1 ? clean.slice(0, commaIdx) : clean;
+            let decPart = commaIdx !== -1 ? clean.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : null;
+            intPart = intPart.replace(/^0+(?=\d)/, '');
+            intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (decPart !== null) {
+                return (intPart === '' ? '0' : intPart) + ',' + decPart;
+            }
+            return intPart;
+        }
+
+        $(document).on('input', '.pengiriman-qty-input', function() {
+            $(this).val(formatIndoDecimalInput($(this).val()));
+        });
+
+        $('#btnSyncPengirimanFpb').on('click', function() {
+            const totals = {};
+            $('.faktur-checkbox:checked').each(function() {
+                const f = fakturMap[$(this).val()];
+                if (!f) return;
+                (f.items || []).forEach(it => {
+                    totals[it.kode_produk] = (totals[it.kode_produk] || 0) + (parseFloat(it.qty_dus) || 0);
+                });
+            });
+
+            $('.pengiriman-qty-input').each(function() {
+                const kode = $(this).data('kode');
+                const val = totals[kode] || 0;
+                if (val > 0) {
+                    const formatted = (Number.isInteger(val) ? val.toString() : parseFloat(val.toFixed(2)).toString()).replace('.', ',');
+                    $(this).val(formatIndoDecimalInput(formatted));
+                } else {
+                    $(this).val('');
+                }
+            });
         });
     });
 </script>

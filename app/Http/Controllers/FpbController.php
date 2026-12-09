@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cabang;
+use App\Models\DetailPengirimanDriver;
 use App\Models\Driverhelper;
 use App\Models\Fpb;
 use App\Models\FpbFaktur;
 use App\Models\FpbHelper;
 use App\Models\Kendaraan;
+use App\Models\PengirimanDriver;
+use App\Models\PengirimanDriverHelper;
 use App\Models\Salesman;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -393,6 +396,20 @@ class FpbController extends Controller
             ];
         })->values();
 
+        $pengirimanDriver = PengirimanDriver::where('keterangan', 'like', $no_fpb . '%')->first();
+        $pengirimanQtyMap = [];
+        if ($pengirimanDriver) {
+            $pdDetails = DB::table('marketing_pengiriman_driver_detail as d')
+                ->select('d.kode_produk', 'd.qty')
+                ->where('d.no_pengiriman', $pengirimanDriver->no_pengiriman)
+                ->orderBy('d.no_urut')
+                ->get();
+
+            foreach ($pdDetails as $item) {
+                $pengirimanQtyMap[$item->kode_produk] = ($pengirimanQtyMap[$item->kode_produk] ?? 0) + (float) $item->qty;
+            }
+        }
+
         return view('v2.marketing.fpb.edit', compact(
             'fpb',
             'cabang',
@@ -404,7 +421,9 @@ class FpbController extends Controller
             'isPst',
             'userCabang',
             'selectedHelperCodes',
-            'existingFakturs'
+            'existingFakturs',
+            'pengirimanDriver',
+            'pengirimanQtyMap'
         ));
     }
 
@@ -459,6 +478,59 @@ class FpbController extends Controller
                         'no_fpb' => $no_fpb,
                         'no_faktur' => $noFaktur,
                     ]);
+                }
+            }
+
+            // Sinkronkan ke Pengiriman Driver terkait (jika dibuat dari /fpbpengiriman)
+            $pengirimanDriver = PengirimanDriver::where('keterangan', 'like', $no_fpb . '%')->first();
+            if ($pengirimanDriver) {
+                $keteranganPd = trim(implode(' | ', array_filter([
+                    $no_fpb,
+                    !empty($request->area_rute) ? 'Rute: ' . $request->area_rute : null,
+                    $request->catatan ?: null,
+                ])));
+
+                $pengirimanDriver->update([
+                    'tanggal' => $request->tanggal,
+                    'kode_cabang' => $kode_cabang,
+                    'kode_driver' => $request->kode_driver,
+                    'keterangan' => $keteranganPd ?: $no_fpb,
+                ]);
+
+                PengirimanDriverHelper::where('no_pengiriman', $pengirimanDriver->no_pengiriman)->delete();
+                if (!empty($request->kode_helper) && is_array($request->kode_helper)) {
+                    foreach (array_unique($request->kode_helper) as $kodeHelper) {
+                        if (!empty($kodeHelper)) {
+                            PengirimanDriverHelper::create([
+                                'no_pengiriman' => $pengirimanDriver->no_pengiriman,
+                                'kode_driver_helper' => $kodeHelper,
+                                'posisi' => 'H',
+                            ]);
+                        }
+                    }
+                }
+
+                if ($request->has('pengiriman_produk') && is_array($request->pengiriman_produk)) {
+                    DetailPengirimanDriver::where('no_pengiriman', $pengirimanDriver->no_pengiriman)->delete();
+                    $hasPdDetail = false;
+                    foreach ($request->pengiriman_produk as $kodeProduk => $qtyRaw) {
+                        $clean = str_replace('.', '', trim((string) $qtyRaw));
+                        $qtyVal = str_replace(',', '.', $clean);
+                        if ($qtyVal !== '' && is_numeric($qtyVal) && (float) $qtyVal > 0) {
+                            DetailPengirimanDriver::create([
+                                'no_pengiriman' => $pengirimanDriver->no_pengiriman,
+                                'no_urut' => 1,
+                                'kode_produk' => $kodeProduk,
+                                'qty' => (float) $qtyVal,
+                            ]);
+                            $hasPdDetail = true;
+                        }
+                    }
+
+                    if (!$hasPdDetail) {
+                        DB::rollBack();
+                        return Redirect::back()->withInput()->with(messageError('Minimal 1 qty pengiriman driver harus lebih dari 0.'));
+                    }
                 }
             }
 
