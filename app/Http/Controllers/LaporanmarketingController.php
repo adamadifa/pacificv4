@@ -66,6 +66,9 @@ class LaporanmarketingController extends Controller
 
     public function cetakpenjualan(Request $request)
     {
+        ini_set('memory_limit', '1536M');
+        set_time_limit(0);
+
         $roles_access_all_cabang = config('global.roles_access_all_cabang');
         $user = User::findorfail(auth()->user()->id);
 
@@ -121,6 +124,18 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
+
+        $subqueryHistoribayar = DB::table('marketing_penjualan_historibayar as mph')
+            ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
+            ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
+            ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
+            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->groupBy('mph.no_faktur')
+            ->select(
+                'mph.no_faktur',
+                DB::raw('SUM(mph.jumlah) as total_bayar'),
+                DB::raw('MAX(mph.tanggal) as lastpayment')
+            );
 
 
 
@@ -363,6 +378,7 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
+            ->toBase()
             ->get();
 
 
@@ -386,6 +402,18 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
+
+        $subqueryHistoribayar = DB::table('marketing_penjualan_historibayar as mph')
+            ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
+            ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
+            ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
+            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->groupBy('mph.no_faktur')
+            ->select(
+                'mph.no_faktur',
+                DB::raw('SUM(mph.jumlah) as total_bayar'),
+                DB::raw('MAX(mph.tanggal) as lastpayment')
+            );
 
 
 
@@ -422,8 +450,7 @@ class LaporanmarketingController extends Controller
             ...$selectColumnkodeproduk
         );
 
-        $qpenjualan->addSelect(DB::raw('(SELECT SUM(jumlah) FROM marketing_penjualan_historibayar WHERE no_faktur = marketing_penjualan.no_faktur) as total_bayar'));
-        $qpenjualan->addSelect(DB::raw('(SELECT MAX(tanggal) FROM marketing_penjualan_historibayar WHERE no_faktur = marketing_penjualan.no_faktur) as lastpayment'));
+        $qpenjualan->addSelect('hb.total_bayar', 'hb.lastpayment');
         $qpenjualan->join('produk_harga', 'marketing_penjualan_detail.kode_harga', '=', 'produk_harga.kode_harga');
         $qpenjualan->rightjoin('marketing_penjualan', 'marketing_penjualan_detail.no_faktur', '=', 'marketing_penjualan.no_faktur');
         $qpenjualan->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan');
@@ -433,6 +460,9 @@ class LaporanmarketingController extends Controller
         $qpenjualan->leftJoin('wilayah', 'pelanggan.kode_wilayah', 'wilayah.kode_wilayah');
         $qpenjualan->leftJoinsub($subqueryRetur, 'retur', function ($join) {
             $join->on('marketing_penjualan.no_faktur', '=', 'retur.no_faktur');
+        });
+        $qpenjualan->leftJoinSub($subqueryHistoribayar, 'hb', function ($join) {
+            $join->on('marketing_penjualan.no_faktur', '=', 'hb.no_faktur');
         });
 
 
@@ -501,7 +531,9 @@ class LaporanmarketingController extends Controller
             'jenis_bayar',
             'status',
             'status_batal',
-            'marketing_penjualan.status_pajak'
+            'marketing_penjualan.status_pajak',
+            'hb.total_bayar',
+            'hb.lastpayment'
         );
 
         //dd($subqueryDetailpenjualan->first());
@@ -530,7 +562,7 @@ class LaporanmarketingController extends Controller
         // $qpenjualan->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai]);
         // $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
 
-        $penjualan = $qpenjualan->get();
+        $penjualan = $qpenjualan->toBase()->get();
 
         // dd($penjualan);
 
@@ -596,6 +628,18 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
+
+        $subqueryHistoribayar = DB::table('marketing_penjualan_historibayar as mph')
+            ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
+            ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
+            ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
+            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->groupBy('mph.no_faktur')
+            ->select(
+                'mph.no_faktur',
+                DB::raw('SUM(mph.jumlah) as total_bayar'),
+                DB::raw('MAX(mph.tanggal) as lastpayment')
+            );
 
 
 
@@ -770,6 +814,7 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
+            ->toBase()
             ->get();
 
 
@@ -793,6 +838,18 @@ class LaporanmarketingController extends Controller
             ->where('salesman.kode_cabang', $kode_cabang)
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
+
+        $subqueryHistoribayar = DB::table('marketing_penjualan_historibayar as mph')
+            ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
+            ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
+            ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
+            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->groupBy('mph.no_faktur')
+            ->select(
+                'mph.no_faktur',
+                DB::raw('SUM(mph.jumlah) as total_bayar'),
+                DB::raw('MAX(mph.tanggal) as lastpayment')
+            );
 
 
 
@@ -1838,6 +1895,7 @@ class LaporanmarketingController extends Controller
             })
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
+            ->toBase()
             ->get();
 
 
