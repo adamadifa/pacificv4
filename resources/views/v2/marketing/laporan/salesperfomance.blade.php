@@ -4,14 +4,14 @@
     @hasanyrole($roles_show_cabang)
         <div class="field-group">
             <label for="kode_cabang_salesperfomance" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                Cabang
+                Cabang <span class="text-rose-500">*</span>
             </label>
             <div class="relative">
                 <div class="input-prefix-icon absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-20">
                     <i data-lucide="building-2" class="w-4 h-4"></i>
                 </div>
                 <select name="kode_cabang" id="kode_cabang_salesperfomance" class="select2Kodecabangsalseperfomance w-full">
-                    <option value="">Semua Cabang</option>
+                    <option value="">Pilih Cabang</option>
                     @foreach ($cabang as $d)
                         <option value="{{ $d->kode_cabang }}">{{ textUpperCase($d->nama_cabang) }}</option>
                     @endforeach
@@ -22,7 +22,7 @@
 
     <div class="field-group">
         <label for="kode_salesman_salesperfomance" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-            Salesman
+            Salesman <span class="text-rose-500">*</span>
         </label>
         <div class="relative">
             <div class="input-prefix-icon absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-20">
@@ -34,7 +34,7 @@
                     class="w-full h-[36px] pl-9 pr-3 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-not-allowed">
             @else
                 <select name="kode_salesman" id="kode_salesman_salesperfomance" class="select2Kodesalesmansalesperfomance w-full">
-                    <option value="">Semua Salesman</option>
+                    <option value="">Pilih Salesman</option>
                 </select>
             @endhasanyrole
         </div>

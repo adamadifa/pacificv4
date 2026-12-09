@@ -1326,8 +1326,12 @@ $(function() {
     $('#formSalesperfomance').on('submit', function() {
         const $form = $(this);
         return handleReportSubmit($form, function(markError) {
+            const $cabang = $form.find('#kode_cabang_salesperfomance');
+            const $salesman = $form.find('#kode_salesman_salesperfomance');
             const $dari = $form.find('#dari_salesperfomance');
             const $sampai = $form.find('#sampai_salesperfomance');
+            if ($cabang.length && !$cabang.val()) markError($cabang, 'Cabang harus dipilih');
+            if ($salesman.length && !$salesman.val()) markError($salesman, 'Salesman harus dipilih');
             if (!$dari.val()) markError($dari, 'Periode dari tanggal harus diisi');
             if (!$sampai.val()) {
                 markError($sampai, 'Periode sampai tanggal harus diisi');

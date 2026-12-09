@@ -9612,20 +9612,35 @@ class LaporanmarketingController extends Controller
             $kode_cabang = $request->kode_cabang;
         }
 
-        $sp = Checkinpenjualan::select(
-            'marketing_penjualan_checkin.kode_pelanggan',
-            'nama_pelanggan',
-            'checkin_time',
-            'checkout_time',
-            'marketing_penjualan_checkin.latitude',
-            'marketing_penjualan_checkin.longitude',
-            DB::raw('(SELECT COUNT(no_faktur) FROM marketing_penjualan WHERE date(created_at) = marketing_penjualan_checkin.tanggal AND kode_pelanggan = marketing_penjualan_checkin.kode_pelanggan) as cekpenjualan'),
-        )
-            ->join('pelanggan', 'marketing_penjualan_checkin.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+        $subqueryPenjualan = DB::table('marketing_penjualan')
+            ->select(
+                'kode_pelanggan',
+                DB::raw('DATE(created_at) as tgl_penjualan'),
+                DB::raw('COUNT(no_faktur) as jml_penjualan')
+            )
+            ->whereBetween('created_at', [$request->dari . ' 00:00:00', $request->sampai . ' 23:59:59'])
+            ->groupBy('kode_pelanggan', DB::raw('DATE(created_at)'));
 
+        $sp = DB::table('marketing_penjualan_checkin')
+            ->select(
+                'marketing_penjualan_checkin.tanggal',
+                'marketing_penjualan_checkin.kode_pelanggan',
+                'pelanggan.nama_pelanggan',
+                'marketing_penjualan_checkin.checkin_time',
+                'marketing_penjualan_checkin.checkout_time',
+                'marketing_penjualan_checkin.latitude',
+                'marketing_penjualan_checkin.longitude',
+                DB::raw('COALESCE(pj.jml_penjualan, 0) as cekpenjualan')
+            )
+            ->join('pelanggan', 'marketing_penjualan_checkin.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
+            ->leftJoinSub($subqueryPenjualan, 'pj', function ($join) {
+                $join->on('marketing_penjualan_checkin.kode_pelanggan', '=', 'pj.kode_pelanggan')
+                    ->on('marketing_penjualan_checkin.tanggal', '=', 'pj.tgl_penjualan');
+            })
             ->where('marketing_penjualan_checkin.kode_salesman', $request->kode_salesman)
             ->whereBetween('marketing_penjualan_checkin.tanggal', [$request->dari, $request->sampai])
-            ->orderBy('checkin_time')
+            ->orderBy('marketing_penjualan_checkin.tanggal')
+            ->orderBy('marketing_penjualan_checkin.checkin_time')
             ->get();
 
         // $cek = Checkinpenjualan::where('kode_salesmand', $request->kode_salesman)
@@ -9644,8 +9659,12 @@ class LaporanmarketingController extends Controller
 
         $data['dari'] = $request->dari;
         $data['sampai'] = $request->sampai;
+        $salesman = Salesman::where('kode_salesman', $request->kode_salesman)->first();
+        if (empty($kode_cabang) && $salesman) {
+            $kode_cabang = $salesman->kode_cabang;
+        }
         $data['cabang'] = Cabang::where('kode_cabang', $kode_cabang)->first();
-        $data['salesman'] = Salesman::where('kode_salesman', $request->kode_salesman)->first();
+        $data['salesman'] = $salesman;
         $data['salesperfomance'] = $sp;
         if (isset($_GET['exportButton'])) {
             header("Content-type: application/vnd-ms-excel");

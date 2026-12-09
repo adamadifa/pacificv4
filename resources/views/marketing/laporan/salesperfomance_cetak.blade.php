@@ -82,12 +82,14 @@
         <!-- Write HTML just like a web page -->
         <article>
             <b style="font-size:14px;">
-                {{ textUpperCase($cabang->nama_cabang) }}
-                <br>
+                @if ($cabang)
+                    {{ textUpperCase($cabang->nama_cabang) }}
+                    <br>
+                @endif
                 SALES PERFOMANCE<br>
                 PERIODE {{ DateToIndo($dari) }} s/d {{ DateToIndo($sampai) }}
                 <br>
-                {{ $salesman->nama_salesman }}
+                {{ $salesman?->nama_salesman ?? '-' }}
             </b>
             <div style="margin-top: 10px">
                 <table class="datatable3">
@@ -118,6 +120,7 @@
                     <thead>
                         <tr>
                             <th>No.</th>
+                            <th>Tanggal</th>
                             <th>Kode</th>
                             <th>Nama Pelanggan</th>
                             <th>Check In</th>
@@ -133,9 +136,9 @@
                         @php
                             $totalminutes = 0;
                             $jmldatacheckin = 0;
-                            $lokasi_cabang = explode(',', $cabang->lokasi_cabang);
-                            $lat_start = $lokasi_cabang[0];
-                            $long_start = $lokasi_cabang[1];
+                            $lokasi_cabang = !empty($cabang?->lokasi_cabang) ? explode(',', $cabang->lokasi_cabang) : [];
+                            $lat_start = trim($lokasi_cabang[0] ?? '');
+                            $long_start = trim($lokasi_cabang[1] ?? '');
                         @endphp
                         @foreach ($salesperfomance as $d)
                             @php
@@ -152,11 +155,14 @@
                                     $minutes = 0;
                                 }
 
-                                $jarak = hitungJarak($lat_start, $long_start, $d->latitude, $d->longitude);
+                                $jarak = (!empty($lat_start) && !empty($long_start) && !empty($d->latitude) && !empty($d->longitude))
+                                    ? hitungJarak($lat_start, $long_start, $d->latitude, $d->longitude)
+                                    : 0;
 
                             @endphp
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
+                                <td class="center">{{ !empty($d->tanggal) ? DateToIndo($d->tanggal) : '-' }}</td>
                                 <td>{{ $d->kode_pelanggan }}</td>
                                 <td>{{ textUpperCase($d->nama_pelanggan) }}</td>
                                 <td class="center">{{ date('H:i:s', strtotime($d->checkin_time)) }}</td>
