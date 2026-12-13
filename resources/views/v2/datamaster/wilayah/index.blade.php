@@ -65,6 +65,22 @@
                 </div>
             @endhasanyrole
 
+            <!-- Filter Status -->
+            <div class="relative w-full sm:w-40">
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                    <i data-lucide="toggle-right" class="w-3.5 h-3.5"></i>
+                </div>
+                <select name="status_aktif_wilayah" id="status_aktif_wilayah_search"
+                    class="w-full h-[34px] pl-8 pr-7 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer appearance-none">
+                    <option value="">Semua Status</option>
+                    <option value="1" {{ request('status_aktif_wilayah') === '1' ? 'selected' : '' }}>Aktif</option>
+                    <option value="0" {{ request('status_aktif_wilayah') === '0' ? 'selected' : '' }}>Non Aktif</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </div>
+            </div>
+
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <!-- Submit Button -->
                 <button type="submit"
@@ -74,7 +90,7 @@
                 </button>
 
                 <!-- Reset Button -->
-                @if (request('nama_wilayah') || request('kode_cabang'))
+                @if (request('nama_wilayah') || request('kode_cabang') || request()->filled('status_aktif_wilayah'))
                     <a href="{{ route('wilayah.index') }}"
                         class="inline-flex items-center justify-center gap-1 h-[34px] px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -94,7 +110,7 @@
                 <thead>
                     <!-- Row 1: Integrated Title Bar -->
                     <tr class="bg-[#284c9a] text-white">
-                        <th colspan="5" class="px-4 py-3 bg-[#284c9a] text-white border-0">
+                        <th colspan="6" class="px-4 py-3 bg-[#284c9a] text-white border-0">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="map-pin" class="w-4 h-4 text-blue-200"></i>
@@ -112,7 +128,8 @@
                         <th class="py-2.5 px-4 w-36 font-bold uppercase tracking-wider text-white/90 border-none">KODE WILAYAH</th>
                         <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-white/90 border-none">NAMA WILAYAH / RUTE</th>
                         <th class="py-2.5 px-4 w-32 font-bold uppercase tracking-wider text-white/90 border-none">CABANG</th>
-                        <th class="py-2.5 px-4 text-center w-24 font-bold uppercase tracking-wider text-white/90 border-none">AKSI</th>
+                        <th class="py-2.5 px-4 text-center w-28 font-bold uppercase tracking-wider text-white/90 border-none">STATUS</th>
+                        <th class="py-2.5 px-4 text-center w-28 font-bold uppercase tracking-wider text-white/90 border-none">AKSI</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
@@ -129,10 +146,11 @@
                                 </span>
                             </td>
                             <!-- Nama Wilayah -->
+                            @php $isAktif = ($d->status_aktif_wilayah ?? '1') == '1'; @endphp
                             <td class="py-1.5 px-3.5 font-semibold text-slate-800 dark:text-slate-100">
                                 <div class="flex items-center gap-2">
-                                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                                    <span>{{ $d->nama_wilayah }}</span>
+                                    <div class="w-1.5 h-1.5 rounded-full {{ $isAktif ? 'bg-emerald-500' : 'bg-rose-500' }}"></div>
+                                    <span class="{{ $isAktif ? '' : 'text-slate-400 line-through' }}">{{ $d->nama_wilayah }}</span>
                                 </div>
                             </td>
                             <!-- Cabang -->
@@ -141,10 +159,32 @@
                                     {{ $d->nama_cabang ?? $d->kode_cabang }}
                                 </span>
                             </td>
+                            <!-- Status -->
+                            <td class="py-1.5 px-3 text-center border-r border-slate-100 dark:border-slate-800/60">
+                                @if ($isAktif)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                                        Aktif
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">
+                                        Non Aktif
+                                    </span>
+                                @endif
+                            </td>
                             <!-- Aksi -->
                             <td class="py-1.5 px-3 text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     @can('wilayah.edit')
+                                        <form method="POST" action="{{ route('wilayah.togglestatus', Crypt::encrypt($d->kode_wilayah)) }}" class="inline-flex m-0 p-0">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="inline-flex items-center justify-center w-6 h-6 rounded-md {{ $isAktif ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-emerald-500 hover:text-white' }} transition shadow-2xs cursor-pointer"
+                                                title="{{ $isAktif ? 'Nonaktifkan Wilayah' : 'Aktifkan Wilayah' }}">
+                                                <i data-lucide="power" class="w-3 h-3"></i>
+                                            </button>
+                                        </form>
+
                                         <button type="button" 
                                             class="editWilayah inline-flex items-center justify-center w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition shadow-2xs cursor-pointer"
                                             kode_wilayah="{{ Crypt::encrypt($d->kode_wilayah) }}"
@@ -170,7 +210,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-12 text-center text-slate-400">
+                            <td colspan="6" class="py-12 text-center text-slate-400">
                                 <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2"></i>
                                 <span class="text-xs font-semibold">Belum ada data wilayah</span>
                             </td>

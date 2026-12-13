@@ -26,6 +26,9 @@ class WilayahController extends Controller
         if (!empty($request->kode_cabang)) {
             $query->where('wilayah.kode_cabang', $request->kode_cabang);
         }
+        if ($request->filled('status_aktif_wilayah')) {
+            $query->where('wilayah.status_aktif_wilayah', $request->status_aktif_wilayah);
+        }
         if (!$user->hasRole($roles_show_cabang)) {
             if ($user->hasRole('regional sales manager')) {
                 $query->where('cabang.kode_regional', auth()->user()->kode_regional);
@@ -87,7 +90,8 @@ class WilayahController extends Controller
             Wilayah::create([
                 'kode_wilayah' => $kode_wilayah,
                 'nama_wilayah' => $request->nama_wilayah,
-                'kode_cabang' => $kode_cabang
+                'kode_cabang' => $kode_cabang,
+                'status_aktif_wilayah' => '1',
             ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Disimpan'));
         } catch (\Exception $e) {
@@ -143,9 +147,24 @@ class WilayahController extends Controller
             Wilayah::where('kode_wilayah', $kode_wilayah)
                 ->update([
                     'nama_wilayah' => $request->nama_wilayah,
-                    'kode_cabang' => $kode_cabang
+                    'kode_cabang' => $kode_cabang,
+                    'status_aktif_wilayah' => $request->input('status_aktif_wilayah', '1'),
                 ]);
             return Redirect::back()->with(messageSuccess('Data Berhasil Di Update'));
+        } catch (\Exception $e) {
+            return Redirect::back()->with(messageError($e->getMessage()));
+        }
+    }
+
+    public function togglestatus($kode_wilayah)
+    {
+        $kode_wilayah = Crypt::decrypt($kode_wilayah);
+        try {
+            $wilayah = Wilayah::where('kode_wilayah', $kode_wilayah)->firstOrFail();
+            $newStatus = $wilayah->status_aktif_wilayah == '1' ? '0' : '1';
+            $wilayah->update(['status_aktif_wilayah' => $newStatus]);
+            $label = $newStatus == '1' ? 'diaktifkan' : 'dinonaktifkan';
+            return Redirect::back()->with(messageSuccess("Wilayah {$wilayah->nama_wilayah} berhasil {$label}"));
         } catch (\Exception $e) {
             return Redirect::back()->with(messageError($e->getMessage()));
         }

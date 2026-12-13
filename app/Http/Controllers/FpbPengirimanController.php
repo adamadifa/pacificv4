@@ -42,6 +42,7 @@ class FpbPengirimanController extends Controller
 
             $wilayah = Wilayah::select('kode_wilayah', 'nama_wilayah')
                 ->where('kode_cabang', $userCabang)
+                ->where('status_aktif_wilayah', '1')
                 ->orderBy('nama_wilayah')
                 ->get();
 
@@ -93,6 +94,7 @@ class FpbPengirimanController extends Controller
 
         $wilayah = Wilayah::select('kode_wilayah', 'nama_wilayah')
             ->where('kode_cabang', $kode_cabang)
+            ->where('status_aktif_wilayah', '1')
             ->orderBy('nama_wilayah')
             ->get();
 

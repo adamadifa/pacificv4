@@ -48,7 +48,10 @@
                 <label for="kode_barang" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Pilih Barang <span class="text-rose-500">*</span>
                 </label>
-                <div class="relative">
+                <div class="relative select2-container-v2">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20 transition-colors">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                    </div>
                     <select name="kode_barang" id="kode_barang" class="select2Kodebarang w-full">
                         <option value="">Pilih Barang</option>
                         @foreach ($barang as $d)
@@ -64,8 +67,11 @@
                     Jumlah <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10 transition-colors">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
                     <input type="text" name="jumlah" id="jumlah"
-                        class="number-separator w-full h-[36px] px-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                        class="number-separator w-full h-[36px] pl-8 pr-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                         placeholder="0">
                 </div>
             </div>
@@ -76,8 +82,11 @@
                     Harga <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10 transition-colors">
+                        <i data-lucide="tag" class="w-4 h-4"></i>
+                    </div>
                     <input type="text" name="harga" id="harga"
-                        class="number-separator w-full h-[36px] px-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                        class="number-separator w-full h-[36px] pl-8 pr-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                         placeholder="0">
                 </div>
             </div>
@@ -351,29 +360,11 @@
                 return false;
             }
 
-            let duplicate = false;
-            form.find('#loaddetail input[name="kode_barang[]"]').each(function() {
-                if ($(this).val() === kode_barang) {
-                    duplicate = true;
-                    return false;
-                }
-            });
-
-            if (duplicate) {
-                Swal.fire({
-                    title: "Peringatan",
-                    text: "Barang sudah ada dalam daftar!",
-                    icon: "warning",
-                    confirmButtonText: "OK"
-                });
-                return false;
-            }
-
             const jmlFloat = parseFloat(jumlah.replaceAll(".", "").replaceAll(",", ".")) || 0;
             const hrgFloat = parseFloat(harga.replaceAll(".", "").replaceAll(",", ".")) || 0;
             const subtotal = convertToRupiah(Math.round(jmlFloat * hrgFloat));
 
-            const index = Math.floor(Math.random() * 100000);
+            const index = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
             const row = `
                 <tr id="index_${index}" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                     <td class="py-1.5 px-3 font-bold font-mono-num text-[#284c9a]">

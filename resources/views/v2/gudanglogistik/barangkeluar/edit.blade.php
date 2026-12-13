@@ -89,7 +89,10 @@
                 <label for="kode_barang" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Pilih Barang <span class="text-rose-500">*</span>
                 </label>
-                <div class="relative">
+                <div class="relative select2-container-v2">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20 transition-colors">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                    </div>
                     <select name="kode_barang" id="kode_barang" class="select2Kodebarang w-full">
                         <option value="">Pilih Barang</option>
                         @foreach ($barang as $d)
@@ -105,8 +108,11 @@
                     Jumlah <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10 transition-colors">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
                     <input type="text" name="jumlah" id="jumlah"
-                        class="number-separator w-full h-[36px] px-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                        class="number-separator w-full h-[36px] pl-8 pr-3 text-right text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                         placeholder="0">
                 </div>
             </div>
@@ -116,7 +122,10 @@
                 <label for="kode_cabang_detail" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Cabang Tujuan (Opsional)
                 </label>
-                <div class="relative">
+                <div class="relative select2-container-v2">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20 transition-colors">
+                        <i data-lucide="building-2" class="w-4 h-4"></i>
+                    </div>
                     <select name="kode_cabang_detail" id="kode_cabang_detail" class="select2Kodecabangdetail w-full">
                         <option value="">Pilih Cabang (Opsional)</option>
                         @foreach ($cabang as $d)
@@ -453,33 +462,11 @@
                 return false;
             }
 
-            let duplicate = false;
-            form.find('#loaddetail input[name="kode_barang[]"]').each(function() {
-                const parentId = $(this).closest('tr').attr('id');
-                if (editingRowId && parentId === `index_${editingRowId}`) {
-                    return true;
-                }
-                if ($(this).val() === kode_barang) {
-                    duplicate = true;
-                    return false;
-                }
-            });
-
-            if (duplicate) {
-                Swal.fire({
-                    title: "Peringatan",
-                    text: "Barang sudah ada dalam daftar!",
-                    icon: "warning",
-                    confirmButtonText: "OK"
-                });
-                return false;
-            }
-
             if (editingRowId !== null) {
                 const $targetRow = form.find(`#index_${editingRowId}`);
                 $targetRow.html(buildRowHtml(editingRowId, kode_barang, nama_barang, jumlah, kode_cbg, nama_cbg, keterangan));
             } else {
-                const index = Math.floor(Math.random() * 100000);
+                const index = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
                 const row = `<tr id="index_${index}" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">${buildRowHtml(index, kode_barang, nama_barang, jumlah, kode_cbg, nama_cbg, keterangan)}</tr>`;
                 form.find("#emptyRow").remove();
                 form.find("#loaddetail").append(row);

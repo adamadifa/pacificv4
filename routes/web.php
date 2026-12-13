@@ -480,6 +480,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/wilayah/{kode_wilayah}/edit', 'edit')->name('wilayah.edit')->can('wilayah.edit');
         Route::put('/wilayah/{kode_wilayah}', 'update')->name('wilayah.update')->can('wilayah.update');
         Route::delete('/wilayah/{kode_wilayah}', 'destroy')->name('wilayah.delete')->can('wilayah.delete');
+        Route::patch('/wilayah/{kode_wilayah}/togglestatus', 'togglestatus')->name('wilayah.togglestatus')->can('wilayah.edit');
         Route::get('/wilayah/{kode_wilayah}/show', 'show')->name('wilayah.show')->can('wilayah.show');
 
         //GET DATA FROM AJAX
