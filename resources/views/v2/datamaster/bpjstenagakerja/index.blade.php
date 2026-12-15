@@ -22,19 +22,19 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-            @can('bpjstenagakerja.index')
+            @can('bpjstenagakerja.import')
                 <button type="button" id="btnHistoriImportBpjstenagakerja"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0">
                     <i data-lucide="history" class="w-3.5 h-3.5 text-[#284c9a]"></i>
                     <span>Histori Import</span>
                 </button>
-            @endcan
-            @can('bpjstenagakerja.create')
                 <button type="button" id="btnImportBpjstenagakerja"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                     <span>Import Excel</span>
                 </button>
+            @endcan
+            @can('bpjstenagakerja.create')
                 <button type="button" id="btnCreateBpjstenagakerja"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -644,7 +644,7 @@
         });
 
         // ================= HISTORI BATCH IMPORT & CANCEL =================
-        const canCancelBatch = @json(auth()->user()->can('bpjstenagakerja.delete'));
+        const canCancelBatch = @json(auth()->user()->can('bpjstenagakerja.import'));
 
         function loadImportBatches() {
             $("#tbodyHistoriBatch").html(`

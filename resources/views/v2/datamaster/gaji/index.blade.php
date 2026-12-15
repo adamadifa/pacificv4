@@ -22,19 +22,19 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-            @can('gaji.index')
+            @can('gaji.import')
                 <button type="button" id="btnHistoriImportGaji"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0">
                     <i data-lucide="history" class="w-3.5 h-3.5 text-[#284c9a]"></i>
                     <span>Histori Import</span>
                 </button>
-            @endcan
-            @can('gaji.create')
                 <button type="button" id="btnImportGaji"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                     <span>Import Excel</span>
                 </button>
+            @endcan
+            @can('gaji.create')
                 <button type="button" id="btnCreateGaji"
                     class="inline-flex items-center justify-center gap-1.5 h-[34px] px-3.5 rounded-lg bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -692,7 +692,7 @@
         });
 
         // ================= HISTORI BATCH IMPORT & CANCEL =================
-        const canCancelBatch = @json(auth()->user()->can('gaji.delete'));
+        const canCancelBatch = @json(auth()->user()->can('gaji.import'));
 
         function loadImportBatches() {
             $("#tbodyHistoriBatch").html(`
