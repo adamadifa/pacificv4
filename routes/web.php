@@ -573,6 +573,11 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(GajiController::class)->group(function () {
         Route::get('/gaji', 'index')->name('gaji.index')->can('gaji.index');
+        Route::get('/gaji/import/template', 'downloadTemplate')->name('gaji.import.template')->can('gaji.create');
+        Route::post('/gaji/import/preview', 'previewImport')->name('gaji.import.preview')->can('gaji.create');
+        Route::post('/gaji/import/process', 'processImport')->name('gaji.import.process')->can('gaji.store');
+        Route::get('/gaji/import/batches', 'importBatches')->name('gaji.import.batches')->can('gaji.index');
+        Route::post('/gaji/import/batches/{id}/cancel', 'cancelImportBatch')->name('gaji.import.batches.cancel')->can('gaji.delete');
         Route::get('/gaji/create', 'create')->name('gaji.create')->can('gaji.create');
         Route::post('/gaji', 'store')->name('gaji.store')->can('gaji.store');
         Route::get('/gaji/{kode_gaji}/edit', 'edit')->name('gaji.edit')->can('gaji.edit');
@@ -583,6 +588,11 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(InsentifController::class)->group(function () {
         Route::get('/insentif', 'index')->name('insentif.index')->can('insentif.index');
+        Route::get('/insentif/import/template', 'downloadTemplate')->name('insentif.import.template')->can('insentif.create');
+        Route::post('/insentif/import/preview', 'previewImport')->name('insentif.import.preview')->can('insentif.create');
+        Route::post('/insentif/import/process', 'processImport')->name('insentif.import.process')->can('insentif.store');
+        Route::get('/insentif/import/batches', 'importBatches')->name('insentif.import.batches')->can('insentif.index');
+        Route::post('/insentif/import/batches/{id}/cancel', 'cancelImportBatch')->name('insentif.import.batches.cancel')->can('insentif.delete');
         Route::get('/insentif/create', 'create')->name('insentif.create')->can('insentif.create');
         Route::post('/insentif', 'store')->name('insentif.store')->can('insentif.store');
         Route::get('/insentif/{kode_insentif}/edit', 'edit')->name('insentif.edit')->can('insentif.edit');
@@ -596,6 +606,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/bpjskesehatan', 'index')->name('bpjskesehatan.index')->can('bpjskesehatan.index');
         Route::get('/bpjskesehatan/create', 'create')->name('bpjskesehatan.create')->can('bpjskesehatan.create');
         Route::post('/bpjskesehatan', 'store')->name('bpjskesehatan.store')->can('bpjskesehatan.store');
+        Route::get('/bpjskesehatan/import/template', 'downloadTemplate')->name('bpjskesehatan.import.template')->can('bpjskesehatan.create');
+        Route::post('/bpjskesehatan/import/preview', 'previewImport')->name('bpjskesehatan.import.preview')->can('bpjskesehatan.create');
+        Route::post('/bpjskesehatan/import/process', 'processImport')->name('bpjskesehatan.import.process')->can('bpjskesehatan.create');
+        Route::get('/bpjskesehatan/import/batches', 'importBatches')->name('bpjskesehatan.import.batches')->can('bpjskesehatan.index');
+        Route::post('/bpjskesehatan/import/batches/{id}/cancel', 'cancelImportBatch')->name('bpjskesehatan.import.batches.cancel')->can('bpjskesehatan.delete');
         Route::get('/bpjskesehatan/{kode_bpjs_kesehatan}/edit', 'edit')->name('bpjskesehatan.edit')->can('bpjskesehatan.edit');
         Route::put('/bpjskesehatan/{kode_bpjs_kesehatan}', 'update')->name('bpjskesehatan.update')->can('bpjskesehatan.update');
         Route::delete('/bpjskesehatan/{kode_bpjs_kesehatan}', 'destroy')->name('bpjskesehatan.delete')->can('bpjskesehatan.delete');
@@ -607,6 +622,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/bpjstenagakerja', 'index')->name('bpjstenagakerja.index')->can('bpjstenagakerja.index');
         Route::get('/bpjstenagakerja/create', 'create')->name('bpjstenagakerja.create')->can('bpjstenagakerja.create');
         Route::post('/bpjstenagakerja', 'store')->name('bpjstenagakerja.store')->can('bpjstenagakerja.store');
+        Route::get('/bpjstenagakerja/import/template', 'downloadTemplate')->name('bpjstenagakerja.import.template')->can('bpjstenagakerja.create');
+        Route::post('/bpjstenagakerja/import/preview', 'previewImport')->name('bpjstenagakerja.import.preview')->can('bpjstenagakerja.create');
+        Route::post('/bpjstenagakerja/import/process', 'processImport')->name('bpjstenagakerja.import.process')->can('bpjstenagakerja.create');
+        Route::get('/bpjstenagakerja/import/batches', 'importBatches')->name('bpjstenagakerja.import.batches')->can('bpjstenagakerja.index');
+        Route::post('/bpjstenagakerja/import/batches/{id}/cancel', 'cancelImportBatch')->name('bpjstenagakerja.import.batches.cancel')->can('bpjstenagakerja.delete');
         Route::get('/bpjstenagakerja/{kode_bpjs_tenagakerja}/edit', 'edit')->name('bpjstenagakerja.edit')->can('bpjstenagakerja.edit');
         Route::put('/bpjstenagakerja/{kode_bpjs_tenagakerja}', 'update')->name('bpjstenagakerja.update')->can('bpjstenagakerja.update');
         Route::delete('/bpjstenagakerja/{kode_bpjs_tenagakerja}', 'destroy')->name('bpjstenagakerja.delete')->can('bpjstenagakerja.delete');
