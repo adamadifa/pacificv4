@@ -82,7 +82,7 @@ class LaporanmarketingController extends Controller
             $kode_cabang = $request->kode_cabang;
         }
 
-        if (empty($kode_cabang)) {
+        if (empty($kode_cabang) && $request->status_sampel != '1') {
             return $this->cetakrekappenjualanallcabang($request);
         } else {
             if ($request->formatlaporan == '2') {
@@ -121,7 +121,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan', 'marketing_retur.no_faktur', '=', 'marketing_penjualan.no_faktur')
             ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
             ->whereBetween('marketing_retur.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
 
@@ -129,7 +131,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
             ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
             ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
-            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('s_hb.kode_cabang', $kode_cabang);
+            })
             ->groupBy('mph.no_faktur')
             ->select(
                 'mph.no_faktur',
@@ -198,7 +202,9 @@ class LaporanmarketingController extends Controller
 
 
         $qpenjualan->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai]);
-        $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        if (!empty($kode_cabang)) {
+            $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        }
         if (!empty($request->kode_salesman)) {
             $qpenjualan->where('marketing_penjualan.kode_salesman', $request->kode_salesman);
         }
@@ -375,7 +381,9 @@ class LaporanmarketingController extends Controller
             ->join('produk_harga', 'marketing_penjualan_detail.kode_harga', '=', 'produk_harga.kode_harga')
             ->join('produk', 'produk_harga.kode_produk', '=', 'produk.kode_produk')
             ->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
             ->toBase()
@@ -399,7 +407,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan', 'marketing_retur.no_faktur', '=', 'marketing_penjualan.no_faktur')
             ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
             ->whereBetween('marketing_retur.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
 
@@ -407,7 +417,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
             ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
             ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
-            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('s_hb.kode_cabang', $kode_cabang);
+            })
             ->groupBy('mph.no_faktur')
             ->select(
                 'mph.no_faktur',
@@ -469,7 +481,9 @@ class LaporanmarketingController extends Controller
 
 
         $qpenjualan->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai]);
-        $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        if (!empty($kode_cabang)) {
+            $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        }
         if (!empty($request->kode_salesman)) {
             $qpenjualan->where('marketing_penjualan.kode_salesman', $request->kode_salesman);
         }
@@ -602,7 +616,9 @@ class LaporanmarketingController extends Controller
             ->join('produk_harga', 'marketing_penjualan_detail.kode_harga', '=', 'produk_harga.kode_harga')
             ->join('produk', 'produk_harga.kode_produk', '=', 'produk.kode_produk')
             ->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
             ->get();
@@ -625,7 +641,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan', 'marketing_retur.no_faktur', '=', 'marketing_penjualan.no_faktur')
             ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
             ->whereBetween('marketing_retur.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
 
@@ -633,7 +651,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
             ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
             ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
-            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('s_hb.kode_cabang', $kode_cabang);
+            })
             ->groupBy('mph.no_faktur')
             ->select(
                 'mph.no_faktur',
@@ -715,7 +735,9 @@ class LaporanmarketingController extends Controller
 
         $qpenjualan->whereBetween('marketing_penjualan.tanggal_pelunasan', [$request->dari, $request->sampai]);
         $qpenjualan->where('marketing_penjualan.status_batal', 0);
-        $qpenjualan->where('kode_cabang_baru', $kode_cabang);
+        if (!empty($kode_cabang)) {
+            $qpenjualan->where('kode_cabang_baru', $kode_cabang);
+        }
 
         if (!empty($request->kode_salesman)) {
             $qpenjualan->where('kode_salesman_baru', $request->kode_salesman);
@@ -811,7 +833,9 @@ class LaporanmarketingController extends Controller
             ->join('produk_harga', 'marketing_penjualan_detail.kode_harga', '=', 'produk_harga.kode_harga')
             ->join('produk', 'produk_harga.kode_produk', '=', 'produk.kode_produk')
             ->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->orderBy('produk_harga.kode_produk')
             ->groupBy('produk_harga.kode_produk', 'nama_produk', 'isi_pcs_dus', 'isi_pcs_pack')
             ->toBase()
@@ -835,7 +859,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan', 'marketing_retur.no_faktur', '=', 'marketing_penjualan.no_faktur')
             ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
             ->whereBetween('marketing_retur.tanggal', [$request->dari, $request->sampai])
-            ->where('salesman.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('salesman.kode_cabang', $kode_cabang);
+            })
             ->where('jenis_retur', 'PF')
             ->groupBy('marketing_retur.no_faktur');
 
@@ -843,7 +869,9 @@ class LaporanmarketingController extends Controller
             ->join('marketing_penjualan as mp_hb', 'mph.no_faktur', '=', 'mp_hb.no_faktur')
             ->join('salesman as s_hb', 'mp_hb.kode_salesman', '=', 's_hb.kode_salesman')
             ->whereBetween('mp_hb.tanggal', [$request->dari, $request->sampai])
-            ->where('s_hb.kode_cabang', $kode_cabang)
+            ->when(!empty($kode_cabang), function ($q) use ($kode_cabang) {
+                $q->where('s_hb.kode_cabang', $kode_cabang);
+            })
             ->groupBy('mph.no_faktur')
             ->select(
                 'mph.no_faktur',
@@ -898,7 +926,9 @@ class LaporanmarketingController extends Controller
 
 
         $qpenjualan->whereBetween('marketing_penjualan.created_at', [$request->dari, $request->sampai]);
-        $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        if (!empty($kode_cabang)) {
+            $qpenjualan->where('salesman.kode_cabang', $kode_cabang);
+        }
         $qpenjualan->where('salesman.kode_kategori_salesman', 'TO');
         if (!empty($request->kode_salesman)) {
             $qpenjualan->where('marketing_penjualan.kode_salesman', $request->kode_salesman);

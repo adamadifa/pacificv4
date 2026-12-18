@@ -136,6 +136,7 @@
 @endsection
 
 @push('myscript')
+<script src="{{ asset('assets/vendor/libs/jquery-ui/jquery-ui.min.js') }}?v=1.0.1"></script>
 <script>
     $(function() {
         $('.select2PkConfig').each(function() {
@@ -145,10 +146,12 @@
             });
         });
 
-        $("#sortable-roles").sortable({
-            handle: ".drag-handle",
-            update: function() { updateStepNumbers(); }
-        });
+        if (typeof $.fn.sortable === 'function') {
+            $("#sortable-roles").sortable({
+                handle: ".drag-handle",
+                update: function() { updateStepNumbers(); }
+            });
+        }
 
         function updateStepNumbers() {
             let count = 0;

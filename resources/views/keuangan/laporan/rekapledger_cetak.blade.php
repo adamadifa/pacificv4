@@ -86,18 +86,10 @@
                         @foreach ($ledgerPerBank as $kodeBank => $rows)
                             @php
                                 $bankInfo = $rows->first();
-                                $subDebet = 0;
-                                $subKredit = 0;
+                                $ledgerLabel = $bankInfo->nama_bank . (!empty($bankInfo->no_rekening) ? ' - ' . $bankInfo->no_rekening : '');
                             @endphp
-                            <tr style="background-color: #e2e8f0; font-weight: bold;">
-                                <td colspan="5">
-                                    {{ strtoupper($bankInfo->nama_bank) }}{{ !empty($bankInfo->no_rekening) ? ' - ' . $bankInfo->no_rekening : '' }}
-                                </td>
-                            </tr>
                             @foreach ($rows as $row)
                                 @php
-                                    $subDebet += $row->jmldebet;
-                                    $subKredit += $row->jmlkredit;
                                     $grandDebetPerBank += $row->jmldebet;
                                     $grandKreditPerBank += $row->jmlkredit;
                                 @endphp
@@ -106,15 +98,9 @@
                                     <td>{{ $row->nama_akun }}</td>
                                     <td class="right">{{ formatAngkaDesimal($row->jmldebet) }}</td>
                                     <td class="right">{{ formatAngkaDesimal($row->jmlkredit) }}</td>
-                                    <td>{{ $bankInfo->nama_bank }}</td>
+                                    <td>{{ $ledgerLabel }}</td>
                                 </tr>
                             @endforeach
-                            <tr style="background-color: #f8fafc; font-weight: bold;">
-                                <td colspan="2" class="right">Subtotal {{ $bankInfo->nama_bank }}</td>
-                                <td class="right">{{ formatAngkaDesimal($subDebet) }}</td>
-                                <td class="right">{{ formatAngkaDesimal($subKredit) }}</td>
-                                <td></td>
-                            </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
