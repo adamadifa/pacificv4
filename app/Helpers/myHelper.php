@@ -587,7 +587,7 @@ function pihakpertamacabang($cabang, $perusahaan)
         'SMR' => 'Muhammad Luthfi Amri',
         'KLT' => 'Alip Aswanto',
         'BGR' => 'Rizki Adam Husaeni',
-        'GRT' => 'Enyang Hermawan, S.E',
+        'GRT' => 'Firman Fauzi, S.Ikom',
         'BKI' => 'Robertus David',
         'PWK' => 'M. Ridwan Nugraha',
         'TSM' => 'Aceng Saepul Anwar',
