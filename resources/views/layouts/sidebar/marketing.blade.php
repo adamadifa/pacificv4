@@ -36,6 +36,7 @@
             'penjualan.index',
             'retur.index',
             'ajuanlimit.index',
+            'resetlimitkredit.index',
             'sapiutang.index',
             'sapiutangsales.index',
             'movefaktur.index',
@@ -59,6 +60,8 @@
             'ajuanlimit',
             'ajuanlimit/*',
             'ajuanfaktur',
+            'resetlimitkredit',
+            'resetlimitkredit/*',
             'laporanmarketing',
             'sapiutang',
             'sapiutang/*',
@@ -185,6 +188,13 @@
                     </a>
                 </li>
             @endif
+            @can('resetlimitkredit.index')
+                <li class="menu-item {{ request()->is(['resetlimitkredit', 'resetlimitkredit/*']) ? 'active' : '' }}">
+                    <a href="{{ route('resetlimitkredit.index') }}" class="menu-link">
+                        <div>Reset Limit Kredit</div>
+                    </a>
+                </li>
+            @endcan
             @can('trackingtruck.index')
                 <li class="menu-item {{ request()->is(['trackingtruck', 'trackingtruck/*']) ? 'active' : '' }}">
                     <a href="{{ route('trackingtruck.index') }}" class="menu-link">

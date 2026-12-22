@@ -426,9 +426,15 @@
                         </div>
                     @endif
                 </div>
-                <div class="user-role-wrapper mt-1">
-                    <i class="ti ti-shield role-icon shrink-0"></i>
-                    <span class="user-role">{{ strtolower($level_user) }}</span>
+                <div class="flex items-center justify-between gap-1.5 mt-1">
+                    <div class="user-role-wrapper min-w-0 flex-1">
+                        <i class="ti ti-shield role-icon shrink-0"></i>
+                        <span class="user-role truncate">{{ strtolower($level_user) }}</span>
+                    </div>
+                    <a href="{{ route('users.ubahpassword') }}" title="Ubah Password"
+                        class="shrink-0 w-6 h-6 rounded-lg bg-white/10 hover:bg-white/25 text-white/80 hover:text-white flex items-center justify-center transition">
+                        <i class="ti ti-settings text-sm"></i>
+                    </a>
                 </div>
             </div>
         </div>

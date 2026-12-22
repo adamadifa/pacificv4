@@ -397,7 +397,7 @@ class KaryawanController extends Controller
         $user = User::findorfail(auth()->user()->id);
         $roles_access_all_cabang = config('global.roles_access_all_cabang');
         $role_access_all_pjp = config('global.roles_access_all_pjp');
-        $dept_access = json_decode($user->dept_access, true) != null  ? json_decode($user->dept_access, true) : [];
+        $dept_access = json_decode($user->dept_access, true) != null ? json_decode($user->dept_access, true) : [];
         if ($request->ajax()) {
             $query = Karyawan::query();
             $query->select(
@@ -486,7 +486,7 @@ class KaryawanController extends Controller
         $gajiArray = $gaji != null ? $gaji->toArray() : ['gapok_tunjangan' => 0, 'gaji_pokok' => 0];
 
         $kontrak = Kontrakkaryawan::select('sampai as akhir_kontrak')->where('nik', $nik)->orderBy('tanggal', 'desc')->first();
-        $kontrakArray = $kontrak != null ? $kontrak->toArray() :  ['akhir_kontrak' => date("Y-m-d")];
+        $kontrakArray = $kontrak != null ? $kontrak->toArray() : ['akhir_kontrak' => date("Y-m-d")];
 
         $jmk = Jasamasakerja::select(DB::raw('SUM(jumlah) as total_jmk_dibayar'))->where('nik', $nik)->groupBy('nik')->first();
         $jmkArray = $jmk != null ? $jmk->toArray() : ['total_jmk_dibayar' => 0];
@@ -562,7 +562,7 @@ class KaryawanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Detail Karyawan',
-            'data'    => $data
+            'data' => $data
         ]);
     }
 

@@ -50,12 +50,39 @@ class ReturController extends Controller
                 DB::raw("IF(status_aktif_pelanggan=1,'Aktif','NonAktif') as status_pelanggan")
             );
             $query->join('salesman', 'pelanggan.kode_salesman', '=', 'salesman.kode_salesman');
+            $query->join('cabang', 'salesman.kode_cabang', '=', 'cabang.kode_cabang');
             $query->join('wilayah', 'pelanggan.kode_wilayah', '=', 'wilayah.kode_wilayah');
             if (!$user->hasRole($roles_access_all_cabang)) {
                 if ($user->hasRole('regional sales manager')) {
                     $query->where('cabang.kode_regional', auth()->user()->kode_regional);
                 } else {
                     $query->where('pelanggan.kode_cabang', auth()->user()->kode_cabang);
+                }
+            }
+
+            // Multiple search filters (per-column + multi-term global search)
+            if (request()->filled('filter_kode_pelanggan')) {
+                $query->where('pelanggan.kode_pelanggan', 'like', '%' . trim(request('filter_kode_pelanggan')) . '%');
+            }
+            if (request()->filled('filter_nama_pelanggan')) {
+                $query->where('pelanggan.nama_pelanggan', 'like', '%' . trim(request('filter_nama_pelanggan')) . '%');
+            }
+            if (request()->filled('filter_nama_salesman')) {
+                $query->where('salesman.nama_salesman', 'like', '%' . trim(request('filter_nama_salesman')) . '%');
+            }
+            if (request()->filled('filter_nama_wilayah')) {
+                $query->where('wilayah.nama_wilayah', 'like', '%' . trim(request('filter_nama_wilayah')) . '%');
+            }
+
+            if (request()->has('search') && !empty(request('search')['value'])) {
+                $terms = array_filter(preg_split('/\s+/', trim(request('search')['value'])));
+                foreach ($terms as $term) {
+                    $query->where(function ($q) use ($term) {
+                        $q->where('pelanggan.kode_pelanggan', 'like', '%' . $term . '%')
+                            ->orWhere('pelanggan.nama_pelanggan', 'like', '%' . $term . '%')
+                            ->orWhere('salesman.nama_salesman', 'like', '%' . $term . '%')
+                            ->orWhere('wilayah.nama_wilayah', 'like', '%' . $term . '%');
+                    });
                 }
             }
             $pelanggan = $query;

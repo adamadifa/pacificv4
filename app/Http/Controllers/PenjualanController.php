@@ -303,13 +303,30 @@ class PenjualanController extends Controller
                 }
             }
 
-            // Handle filtering by salesman name
+            // Multiple search filters (per-column + multi-term global search)
+            if (request()->filled('filter_kode_pelanggan')) {
+                $query->where('pelanggan.kode_pelanggan', 'like', '%' . trim(request('filter_kode_pelanggan')) . '%');
+            }
+            if (request()->filled('filter_nama_pelanggan')) {
+                $query->where('pelanggan.nama_pelanggan', 'like', '%' . trim(request('filter_nama_pelanggan')) . '%');
+            }
+            if (request()->filled('filter_nama_salesman')) {
+                $query->where('salesman.nama_salesman', 'like', '%' . trim(request('filter_nama_salesman')) . '%');
+            }
+            if (request()->filled('filter_nama_wilayah')) {
+                $query->where('wilayah.nama_wilayah', 'like', '%' . trim(request('filter_nama_wilayah')) . '%');
+            }
+
             if (request()->has('search') && !empty(request('search')['value'])) {
-                $searchValue = request('search')['value'];
-                $query->where(function ($q) use ($searchValue) {
-                    $q->where('pelanggan.nama_pelanggan', 'like', '%' . $searchValue . '%')
-                        ->orWhere('salesman.nama_salesman', 'like', '%' . $searchValue . '%');
-                });
+                $terms = array_filter(preg_split('/\s+/', trim(request('search')['value'])));
+                foreach ($terms as $term) {
+                    $query->where(function ($q) use ($term) {
+                        $q->where('pelanggan.kode_pelanggan', 'like', '%' . $term . '%')
+                            ->orWhere('pelanggan.nama_pelanggan', 'like', '%' . $term . '%')
+                            ->orWhere('salesman.nama_salesman', 'like', '%' . $term . '%')
+                            ->orWhere('wilayah.nama_wilayah', 'like', '%' . $term . '%');
+                    });
+                }
             }
 
             $pelanggan = $query;

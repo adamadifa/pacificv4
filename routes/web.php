@@ -128,6 +128,7 @@ use App\Http\Controllers\PenyesuaiangudangcabangController;
 use App\Http\Controllers\PenyesuaianupahController;
 use App\Http\Controllers\PermintaankirimanController;
 use App\Http\Controllers\PermintaanproduksiController;
+use App\Http\Controllers\ResetlimitkreditController;
 use App\Http\Controllers\Permission_groupController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PiutangkaryawanController;
@@ -1326,6 +1327,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/ajuanlimit/{no_pengajuan}/adjuststore', 'adjuststore')->name('ajuanlimit.adjuststore')->can('ajuanlimit.adjust');
         //AJAX REQUEST
         Route::post('/ajuanlimit/gettopupterakhir', 'gettopupTerakhir')->name('ajuanlimit.gettopupterakhir');
+    });
+
+    Route::controller(ResetlimitkreditController::class)->group(function () {
+        Route::get('/resetlimitkredit', 'index')->name('resetlimitkredit.index')->can('resetlimitkredit.index');
     });
 
     Route::controller(AjuanLimitConfigController::class)->group(function () {

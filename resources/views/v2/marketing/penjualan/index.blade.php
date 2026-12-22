@@ -64,24 +64,24 @@
 
             <!-- STATUS LEGEND BADGES -->
             <div class="flex flex-wrap items-center gap-1.5 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/80 dark:border-slate-800">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-200 text-rose-900 dark:bg-rose-900/60 dark:text-rose-200 border border-rose-300 dark:border-rose-800 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
                     <span>Faktur Batal</span>
                 </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300 dark:border-amber-800 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
                     <span>Ajuan Batal</span>
                 </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-900/60 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-purple-200 text-purple-900 dark:bg-purple-900/60 dark:text-purple-200 border border-purple-300 dark:border-purple-800 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
                     <span>Faktur Pajak</span>
                 </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                     <span>Sampel</span>
                 </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-900/60 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-sky-200 text-sky-900 dark:bg-sky-900/60 dark:text-sky-200 border border-sky-300 dark:border-sky-800 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
                     <span>Pre-Order (PO)</span>
                 </span>
             </div>
@@ -279,22 +279,22 @@
                             
                             // Visual State Styling (V2 Tailwind Harmony)
                             if ($d->status_batal == '1') {
-                                $rowBg = 'bg-rose-50/70 hover:bg-rose-100/70 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 text-rose-950 dark:text-rose-200';
-                                $cellBg = 'bg-rose-50/90 dark:bg-rose-950/50';
+                                $rowBg = 'bg-rose-200 hover:bg-rose-300 dark:bg-rose-900/55 dark:hover:bg-rose-800/65 text-rose-950 dark:text-rose-100';
+                                $cellBg = 'bg-rose-200 dark:bg-rose-900/75';
                             } elseif ($d->status_batal == '2') {
-                                $rowBg = 'bg-amber-50/70 hover:bg-amber-100/70 dark:bg-amber-950/30 dark:hover:bg-amber-900/40 text-amber-950 dark:text-amber-200';
-                                $cellBg = 'bg-amber-50/90 dark:bg-amber-950/50';
+                                $rowBg = 'bg-amber-200 hover:bg-amber-300 dark:bg-amber-900/55 dark:hover:bg-amber-800/65 text-amber-950 dark:text-amber-100';
+                                $cellBg = 'bg-amber-200 dark:bg-amber-900/75';
                             } elseif ($d->status_pajak_faktur == '1') {
-                                $rowBg = 'bg-purple-50/70 hover:bg-purple-100/70 dark:bg-purple-950/30 dark:hover:bg-purple-900/40 text-purple-950 dark:text-purple-200';
-                                $cellBg = 'bg-purple-50/90 dark:bg-purple-950/50';
+                                $rowBg = 'bg-purple-200 hover:bg-purple-300 dark:bg-purple-900/55 dark:hover:bg-purple-800/65 text-purple-950 dark:text-purple-100';
+                                $cellBg = 'bg-purple-200 dark:bg-purple-900/75';
                             } elseif ($d->status_sampel == '1') {
-                                $rowBg = 'bg-emerald-50/70 hover:bg-emerald-100/70 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 text-emerald-950 dark:text-emerald-200';
-                                $cellBg = 'bg-emerald-50/90 dark:bg-emerald-950/50';
+                                $rowBg = 'bg-emerald-200 hover:bg-emerald-300 dark:bg-emerald-900/55 dark:hover:bg-emerald-800/65 text-emerald-950 dark:text-emerald-100';
+                                $cellBg = 'bg-emerald-200 dark:bg-emerald-900/75';
                             } elseif (substr($d->no_faktur, 3, 2) == 'PR') {
-                                $rowBg = 'bg-sky-50/70 hover:bg-sky-100/70 dark:bg-sky-950/30 dark:hover:bg-sky-900/40 text-sky-950 dark:text-sky-200';
-                                $cellBg = 'bg-sky-50/90 dark:bg-sky-950/50';
+                                $rowBg = 'bg-sky-200 hover:bg-sky-300 dark:bg-sky-900/55 dark:hover:bg-sky-800/65 text-sky-950 dark:text-sky-100';
+                                $cellBg = 'bg-sky-200 dark:bg-sky-900/75';
                             } else {
-                                $rowBg = 'bg-white hover:bg-slate-50/80 dark:bg-slate-900 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-200';
+                                $rowBg = 'bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200';
                                 $cellBg = 'bg-white dark:bg-slate-900';
                             }
                         @endphp

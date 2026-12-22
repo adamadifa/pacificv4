@@ -383,7 +383,49 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-4 overflow-x-auto">
+            <div class="p-4 space-y-3 overflow-x-auto">
+                <!-- Multiple Search Filters -->
+                <div id="multiSearchPelangganBox" class="clear-both w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 p-2.5 mb-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800">
+                    <div class="lg:col-span-2 relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="hash" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" id="filter_kode_pelanggan"
+                            class="multi-search-pelanggan w-full h-[34px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#284c9a]/20 focus:border-[#284c9a] transition"
+                            placeholder="Kode...">
+                    </div>
+                    <div class="lg:col-span-4 relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" id="filter_nama_pelanggan"
+                            class="multi-search-pelanggan w-full h-[34px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#284c9a]/20 focus:border-[#284c9a] transition"
+                            placeholder="Cari nama pelanggan...">
+                    </div>
+                    <div class="lg:col-span-3 relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" id="filter_nama_salesman"
+                            class="multi-search-pelanggan w-full h-[34px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#284c9a]/20 focus:border-[#284c9a] transition"
+                            placeholder="Cari salesman...">
+                    </div>
+                    <div class="lg:col-span-2 relative">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" id="filter_nama_wilayah"
+                            class="multi-search-pelanggan w-full h-[34px] pl-8 pr-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#284c9a]/20 focus:border-[#284c9a] transition"
+                            placeholder="Wilayah...">
+                    </div>
+                    <div class="lg:col-span-1 flex items-center justify-end">
+                        <button type="button" id="btnResetFilterPelanggan" title="Reset Filter"
+                            class="w-full lg:w-[34px] h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <table class="w-full text-xs text-left border-collapse whitespace-nowrap" id="tabelpelanggan">
                     <thead>
                         <tr class="bg-[#1e3a78] text-white text-[11px]">
@@ -498,13 +540,22 @@
         });
 
         // DataTable Pelanggan
-        $('#tabelpelanggan').DataTable({
+        const tabelPelanggan = $('#tabelpelanggan').DataTable({
+            dom: 'lrtip',
             processing: true,
             serverSide: true,
             order: [
                 [2, 'asc']
             ],
-            ajax: '{{ url()->current() }}',
+            ajax: {
+                url: '{{ url()->current() }}',
+                data: function(d) {
+                    d.filter_kode_pelanggan = $('#filter_kode_pelanggan').val();
+                    d.filter_nama_pelanggan = $('#filter_nama_pelanggan').val();
+                    d.filter_nama_salesman = $('#filter_nama_salesman').val();
+                    d.filter_nama_wilayah = $('#filter_nama_wilayah').val();
+                }
+            },
             bAutoWidth: false,
             columns: [
                 {
@@ -571,11 +622,49 @@
                     className: 'text-center py-2 px-3'
                 }
             ],
+            language: {
+                lengthMenu: "Tampilkan _MENU_ data",
+                info: "Menampilkan _START_ - _END_ dari _TOTAL_ pelanggan",
+                infoEmpty: "Menampilkan 0 data",
+                infoFiltered: "(disaring dari _MAX_ total data)",
+                paginate: {
+                    first: "«",
+                    previous: "‹",
+                    next: "›",
+                    last: "»"
+                }
+            },
+            initComplete: function() {
+                $('#tabelpelanggan_length').addClass('mb-2 text-xs');
+                $('#multiSearchPelangganBox').insertBefore('#tabelpelanggan');
+            },
             drawCallback: function() {
                 if (typeof lucide !== 'undefined') {
                     lucide.createIcons();
                 }
             }
+        });
+
+        let searchPelangganTimer = null;
+        $(document).on('input', '.multi-search-pelanggan', function() {
+            clearTimeout(searchPelangganTimer);
+            searchPelangganTimer = setTimeout(function() {
+                tabelPelanggan.ajax.reload();
+            }, 300);
+        });
+
+        $('#btnResetFilterPelanggan').on('click', function() {
+            $('.multi-search-pelanggan').val('');
+            tabelPelanggan.search('').ajax.reload();
+            $('#filter_nama_pelanggan').focus();
+        });
+
+        $('#modalPelanggan').on('shown.bs.modal', function() {
+            const $searchInput = $('#filter_nama_pelanggan');
+            $searchInput.focus();
+            setTimeout(function() {
+                $searchInput.focus().select();
+            }, 50);
         });
 
         // Open Modal Pelanggan on click
