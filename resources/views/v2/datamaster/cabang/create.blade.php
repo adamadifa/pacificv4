@@ -142,6 +142,36 @@
                 </div>
             </div>
 
+            <!-- Contact 1 -->
+            <div class="sm:col-span-6 field-group">
+                <label for="contact_1_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    No. Contact 1
+                </label>
+                <div class="relative">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <input type="text" name="contact_1" id="contact_1_create" maxlength="20"
+                        class="w-full h-[36px] pl-8 pr-2.5 text-xs font-semibold font-mono-num rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition placeholder:text-slate-400"
+                        placeholder="Nomor contact 1 (opsional)">
+                </div>
+            </div>
+
+            <!-- Contact 2 -->
+            <div class="sm:col-span-6 field-group">
+                <label for="contact_2_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    No. Contact 2
+                </label>
+                <div class="relative">
+                    <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <input type="text" name="contact_2" id="contact_2_create" maxlength="20"
+                        class="w-full h-[36px] pl-8 pr-2.5 text-xs font-semibold font-mono-num rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition placeholder:text-slate-400"
+                        placeholder="Nomor contact 2 (opsional)">
+                </div>
+            </div>
+
             <!-- Titik Koordinat Lokasi GPS -->
             <div class="sm:col-span-6 field-group">
                 <label for="lokasi_cabang_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">

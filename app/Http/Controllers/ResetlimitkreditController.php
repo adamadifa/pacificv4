@@ -43,11 +43,13 @@ class ResetlimitkreditController extends Controller
         $months = [];
         $monthSelects = [];
         $monthCols = [];
+        $txCols = [];
         for ($i = 0; $i < 6; $i++) {
             $dt = $startDateObj->copy()->addMonths($i);
             $m = (int) $dt->format('n');
             $y = (int) $dt->format('Y');
             $col = 'm_' . ($i + 1);
+            $txCol = 'tx_' . ($i + 1);
             $months[] = [
                 'm' => $m,
                 'y' => $y,
@@ -55,9 +57,13 @@ class ResetlimitkreditController extends Controller
                 'label' => ($namaBulanShort[$m] ?? $dt->format('M')) . ' ' . $y,
             ];
             $monthCols[] = "COALESCE(omset.{$col}, 0)";
+            $txCols[] = "COALESCE(omset.{$txCol}, 0)";
             $monthSelects[] = DB::raw(
                 "SUM(CASE WHEN YEAR(mp.tanggal) = {$y} AND MONTH(mp.tanggal) = {$m} " .
                 "THEN (COALESCE(dp.bruto, 0) - mp.potongan - mp.penyesuaian + mp.ppn) ELSE 0 END) as {$col}"
+            );
+            $monthSelects[] = DB::raw(
+                "MAX(CASE WHEN YEAR(mp.tanggal) = {$y} AND MONTH(mp.tanggal) = {$m} THEN 1 ELSE 0 END) as {$txCol}"
             );
         }
 
@@ -107,9 +113,22 @@ class ResetlimitkreditController extends Controller
             ->select('mp.kode_pelanggan', ...$monthSelects)
             ->groupBy('mp.kode_pelanggan');
 
-        $avgSql = '(' . implode(' + ', $monthCols) . ') / 6';
+        $pembagiSql = '(' . implode(' + ', $txCols) . ')';
+        $avgSql = "IF({$pembagiSql} > 0, (" . implode(' + ', $monthCols) . ") / {$pembagiSql}, 0)";
         $anomaliParts = array_map(fn($c) => "IF({$c} <= (({$avgSql}) * 0.2), 1, 0)", $monthCols);
         $anomaliSql = implode(' + ', $anomaliParts);
+
+        $nonAnomaliSumParts = [];
+        $nonAnomaliCntParts = [];
+        for ($i = 0; $i < 6; $i++) {
+            $mCol = $monthCols[$i];
+            $tCol = $txCols[$i];
+            $nonAnomaliSumParts[] = "IF({$tCol} = 1 AND {$mCol} > (({$avgSql}) * 0.2), {$mCol}, 0)";
+            $nonAnomaliCntParts[] = "IF({$tCol} = 1 AND {$mCol} > (({$avgSql}) * 0.2), 1, 0)";
+        }
+        $nonAnomaliSumSql = '(' . implode(' + ', $nonAnomaliSumParts) . ')';
+        $nonAnomaliCntSql = '(' . implode(' + ', $nonAnomaliCntParts) . ')';
+        $avgNonAnomaliSql = "IF({$nonAnomaliCntSql} > 0, {$nonAnomaliSumSql} / {$nonAnomaliCntSql}, 0)";
 
         $query = Pelanggan::query()
             ->select(
@@ -128,7 +147,8 @@ class ResetlimitkreditController extends Controller
                 DB::raw('COALESCE(omset.m_5, 0) as m_5'),
                 DB::raw('COALESCE(omset.m_6, 0) as m_6'),
                 DB::raw("({$avgSql}) as rata_rata"),
-                DB::raw("({$anomaliSql}) as jumlah_anomali")
+                DB::raw("({$anomaliSql}) as jumlah_anomali"),
+                DB::raw("({$avgNonAnomaliSql}) as rata_rata_non_anomali")
             )
             ->join('salesman', 'pelanggan.kode_salesman', '=', 'salesman.kode_salesman')
             ->join('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang')
@@ -174,6 +194,155 @@ class ResetlimitkreditController extends Controller
             ->orderBy('pelanggan.nama_pelanggan', 'asc');
 
         $pelanggan = $query->paginate(25)->withQueryString();
+
+        // Hitung jumlah faktur belum lunas & usia piutang hanya untuk pelanggan pada halaman aktif
+        $kodePelanggans = $pelanggan->pluck('kode_pelanggan')->filter()->values()->toArray();
+        $unpaidMap = collect();
+        $lastPaidMap = collect();
+
+        if (!empty($kodePelanggans)) {
+            $subBruto = DB::table('marketing_penjualan_detail as mpd')
+                ->join('marketing_penjualan as mp', 'mpd.no_faktur', '=', 'mp.no_faktur')
+                ->whereIn('mp.kode_pelanggan', $kodePelanggans)
+                ->where('mp.status_batal', 0)
+                ->select('mpd.no_faktur', DB::raw('SUM(mpd.subtotal) as total_bruto'))
+                ->groupBy('mpd.no_faktur');
+
+            $subRetur = DB::table('marketing_retur_detail as mrd')
+                ->join('marketing_retur as mr', 'mrd.no_retur', '=', 'mr.no_retur')
+                ->join('marketing_penjualan as mp', 'mr.no_faktur', '=', 'mp.no_faktur')
+                ->whereIn('mp.kode_pelanggan', $kodePelanggans)
+                ->where('mp.status_batal', 0)
+                ->where('mr.jenis_retur', 'PF')
+                ->select('mr.no_faktur', DB::raw('SUM(mrd.subtotal) as total_retur'))
+                ->groupBy('mr.no_faktur');
+
+            $subBayar = DB::table('marketing_penjualan_historibayar as mph')
+                ->join('marketing_penjualan as mp', 'mph.no_faktur', '=', 'mp.no_faktur')
+                ->whereIn('mp.kode_pelanggan', $kodePelanggans)
+                ->where('mp.status_batal', 0)
+                ->select('mph.no_faktur', DB::raw('SUM(mph.jumlah) as total_pembayaran'))
+                ->groupBy('mph.no_faktur');
+
+            $unpaidMap = DB::table('marketing_penjualan as mp')
+                ->leftJoinSub($subBruto, 'bruto', 'mp.no_faktur', '=', 'bruto.no_faktur')
+                ->leftJoinSub($subRetur, 'retur', 'mp.no_faktur', '=', 'retur.no_faktur')
+                ->leftJoinSub($subBayar, 'pembayaran', 'mp.no_faktur', '=', 'pembayaran.no_faktur')
+                ->whereIn('mp.kode_pelanggan', $kodePelanggans)
+                ->where('mp.status_batal', 0)
+                ->whereRaw('(COALESCE(bruto.total_bruto, 0) - COALESCE(retur.total_retur, 0) - COALESCE(mp.potongan, 0) - COALESCE(mp.potongan_istimewa, 0) - COALESCE(mp.penyesuaian, 0) + COALESCE(mp.ppn, 0) - COALESCE(pembayaran.total_pembayaran, 0)) > 0')
+                ->select(
+                    'mp.kode_pelanggan',
+                    DB::raw('COUNT(*) as jml'),
+                    DB::raw('MIN(mp.tanggal) as oldest_unpaid_date')
+                )
+                ->groupBy('mp.kode_pelanggan')
+                ->get()
+                ->keyBy('kode_pelanggan');
+
+            $paidKodePelanggans = array_values(array_diff($kodePelanggans, $unpaidMap->keys()->toArray()));
+            if (!empty($paidKodePelanggans)) {
+                $rankedLast = DB::table('marketing_penjualan')
+                    ->whereIn('kode_pelanggan', $paidKodePelanggans)
+                    ->where('status_batal', 0)
+                    ->select(
+                        'kode_pelanggan',
+                        'no_faktur',
+                        'tanggal',
+                        'tanggal_pelunasan',
+                        DB::raw('ROW_NUMBER() OVER (PARTITION BY kode_pelanggan ORDER BY tanggal DESC, created_at DESC) as rn')
+                    );
+
+                $lastPaidMap = DB::query()
+                    ->fromSub($rankedLast, 'lp')
+                    ->leftJoin('marketing_penjualan_historibayar as mph', 'lp.no_faktur', '=', 'mph.no_faktur')
+                    ->where('lp.rn', 1)
+                    ->select(
+                        'lp.kode_pelanggan',
+                        'lp.no_faktur',
+                        'lp.tanggal',
+                        'lp.tanggal_pelunasan',
+                        DB::raw('MAX(mph.tanggal) as last_payment_date')
+                    )
+                    ->groupBy('lp.kode_pelanggan', 'lp.no_faktur', 'lp.tanggal', 'lp.tanggal_pelunasan')
+                    ->get()
+                    ->keyBy('kode_pelanggan');
+            }
+        }
+
+        $today = Carbon::today();
+        $pelanggan->getCollection()->transform(function ($row) use ($unpaidMap, $lastPaidMap, $today) {
+            $unpaid = $unpaidMap->get($row->kode_pelanggan);
+            $row->jml_faktur_belum_lunas = $unpaid ? (int) $unpaid->jml : 0;
+
+            $usiaHari = null;
+            $sumberUsia = null;
+            if ($row->jml_faktur_belum_lunas > 0 && !empty($unpaid->oldest_unpaid_date)) {
+                $diff = Carbon::parse($unpaid->oldest_unpaid_date)->startOfDay()->diffInDays($today, false);
+                $usiaHari = max(0, (int) $diff);
+                $sumberUsia = 'Belum Lunas (Faktur terlama: ' . date('d-m-Y', strtotime($unpaid->oldest_unpaid_date)) . ')';
+            } else {
+                $lastPaid = $lastPaidMap->get($row->kode_pelanggan);
+                if ($lastPaid && !empty($lastPaid->tanggal)) {
+                    $tglLunas = $lastPaid->last_payment_date ?: ($lastPaid->tanggal_pelunasan ?: $lastPaid->tanggal);
+                    $diff = Carbon::parse($lastPaid->tanggal)->startOfDay()->diffInDays(Carbon::parse($tglLunas)->startOfDay(), false);
+                    $usiaHari = max(0, (int) $diff);
+                    $sumberUsia = 'Lunas (Faktur ' . $lastPaid->no_faktur . ': ' . date('d-m-Y', strtotime($lastPaid->tanggal)) . ' s/d ' . date('d-m-Y', strtotime($tglLunas)) . ')';
+                }
+            }
+
+            $row->usia_piutang_hari = $usiaHari;
+            $row->usia_piutang_info = $sumberUsia;
+            if ($usiaHari === null) {
+                $row->kategori_piutang = null;
+                $row->kategori_piutang_level = null;
+            } elseif ($usiaHari <= 17) {
+                $row->kategori_piutang = '<= 17 Hari';
+                $row->kategori_piutang_level = 'low';
+            } elseif ($usiaHari <= 35) {
+                $row->kategori_piutang = '18 - 35 Hari';
+                $row->kategori_piutang_level = 'medium';
+            } else {
+                $row->kategori_piutang = '> 35 Hari';
+                $row->kategori_piutang_level = 'high';
+            }
+
+            // Hitung % kenaikan & limit baru berdasarkan rata-rata non-anomali + kategori usia piutang
+            $avgNonAnomali = (float) ($row->rata_rata_non_anomali ?? 0);
+            $persenKenaikan = 0;
+            $limitBaru = 0;
+
+            if ($row->kategori_piutang_level === 'high' || $row->kategori_piutang_level === null || $avgNonAnomali <= 0) {
+                $persenKenaikan = 0;
+                $limitBaru = 0;
+            } else {
+                $isLow = $row->kategori_piutang_level === 'low';
+                $juta = $avgNonAnomali / 1000000;
+
+                if ($juta <= 10) {
+                    $persenKenaikan = $isLow ? 50 : 35;
+                } elseif ($juta <= 25) {
+                    $persenKenaikan = $isLow ? 40 : 25;
+                } elseif ($juta <= 50) {
+                    $persenKenaikan = $isLow ? 30 : 20;
+                } elseif ($juta <= 75) {
+                    $persenKenaikan = $isLow ? 25 : 15;
+                } elseif ($juta <= 100) {
+                    $persenKenaikan = $isLow ? 20 : 10;
+                } elseif ($juta <= 200) {
+                    $persenKenaikan = $isLow ? 15 : 10;
+                } else {
+                    $persenKenaikan = 10;
+                }
+
+                $limitBaru = (int) round($avgNonAnomali + ($avgNonAnomali * $persenKenaikan / 100));
+            }
+
+            $row->persen_kenaikan = $persenKenaikan;
+            $row->limit_baru = $limitBaru;
+
+            return $row;
+        });
 
         $salesmanQuery = Salesman::where('status_aktif_salesman', 1)
             ->where('kode_cabang', $request->kode_cabang)

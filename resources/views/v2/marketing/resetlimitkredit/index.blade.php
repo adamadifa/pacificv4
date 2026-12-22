@@ -25,7 +25,7 @@
 
         <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] font-semibold text-amber-800 dark:text-amber-200 shrink-0">
             <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
-            <span>Anomali: omset bulan &le; 20% dari rata-rata 6 bulan</span>
+            <span>Anomali: omset bulan &le; 20% dari rata-rata bulan bertransaksi</span>
         </div>
     </div>
 
@@ -167,7 +167,7 @@
                 <table class="w-full text-left text-xs whitespace-nowrap border-collapse">
                     <thead>
                         <tr class="bg-[#284c9a] text-white">
-                            <th colspan="14" class="px-3.5 py-2">
+                            <th colspan="19" class="px-3.5 py-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-200"></i>
@@ -191,6 +191,11 @@
                             @endforeach
                             <th class="py-2 px-3 text-right">Rata-Rata</th>
                             <th class="py-2 px-3 text-center">Anomali (&le; 20%)</th>
+                            <th class="py-2 px-3 text-right">Rata-Rata Non-Anomali</th>
+                            <th class="py-2 px-3 text-center">Faktur Belum Lunas</th>
+                            <th class="py-2 px-3 text-center">Kategori Piutang</th>
+                            <th class="py-2 px-3 text-center">% Kenaikan</th>
+                            <th class="py-2 px-3 text-right">Limit Baru</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-200">
@@ -238,10 +243,55 @@
                                         </span>
                                     @endif
                                 </td>
+                                <td class="py-1.5 px-3 text-right font-mono-num font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20">
+                                    {{ formatAngka(round((float) $d->rata_rata_non_anomali)) }}
+                                </td>
+                                <td class="py-1.5 px-3 text-center">
+                                    @if (($d->jml_faktur_belum_lunas ?? 0) > 0)
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                                            {{ $d->jml_faktur_belum_lunas }} faktur
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                            0 faktur
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-1.5 px-3 text-center">
+                                    @if ($d->kategori_piutang_level === 'low')
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300" title="{{ $d->usia_piutang_info }}">
+                                            &le; 17 Hari ({{ $d->usia_piutang_hari }} hr)
+                                        </span>
+                                    @elseif ($d->kategori_piutang_level === 'medium')
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" title="{{ $d->usia_piutang_info }}">
+                                            18 - 35 Hari ({{ $d->usia_piutang_hari }} hr)
+                                        </span>
+                                    @elseif ($d->kategori_piutang_level === 'high')
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300" title="{{ $d->usia_piutang_info }}">
+                                            &gt; 35 Hari ({{ $d->usia_piutang_hari }} hr)
+                                        </span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="py-1.5 px-3 text-center font-mono-num">
+                                    @if (($d->persen_kenaikan ?? 0) > 0)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 dark:bg-blue-950/60 text-[#284c9a] dark:text-blue-300">
+                                            +{{ $d->persen_kenaikan }}%
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                            0%
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-1.5 px-3 text-right font-mono-num font-black {{ ($d->limit_baru ?? 0) > 0 ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20' : 'text-rose-600 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20' }}">
+                                    {{ formatAngka($d->limit_baru ?? 0) }}
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="14" class="py-10 text-center text-slate-400">
+                                <td colspan="19" class="py-10 text-center text-slate-400">
                                     <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2"></i>
                                     <span class="text-xs font-semibold block">Tidak ada data pelanggan berlimit pada filter ini</span>
                                 </td>

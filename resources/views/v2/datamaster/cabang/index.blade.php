@@ -141,7 +141,7 @@
                 <thead>
                     <!-- Row 1: Integrated Title Bar -->
                     <tr class="bg-[#284c9a] text-white">
-                        <th colspan="10" class="px-4 py-2.5 bg-[#284c9a] text-white border-0">
+                        <th colspan="12" class="px-4 py-2.5 bg-[#284c9a] text-white border-0">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="building" class="w-4 h-4 text-blue-200"></i>
@@ -161,6 +161,8 @@
                         <th class="py-2.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">PERUSAHAAN (PT)</th>
                         <th class="py-2.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">REGIONAL</th>
                         <th class="py-2.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">TELEPON</th>
+                        <th class="py-2.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">CONTACT 1</th>
+                        <th class="py-2.5 px-3 font-bold uppercase tracking-wider text-white/90 border-none">CONTACT 2</th>
                         <th class="py-2.5 px-3 text-center font-bold uppercase tracking-wider text-white/90 border-none">RADIUS</th>
                         <th class="py-2.5 px-3.5 font-bold uppercase tracking-wider text-white/90 border-none">ALAMAT & GPS</th>
                         <th class="py-2.5 px-2.5 text-center w-16 font-bold uppercase tracking-wider text-white/90 border-none">URUTAN</th>
@@ -216,6 +218,30 @@
                                     <div class="flex items-center gap-1">
                                         <i data-lucide="phone" class="w-3 h-3 text-slate-400"></i>
                                         <span>{{ $d->telepon_cabang }}</span>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">-</span>
+                                @endif
+                            </td>
+
+                            <!-- Contact 1 -->
+                            <td class="py-1.5 px-3 font-mono-num text-slate-600 dark:text-slate-300">
+                                @if (!empty($d->contact_1))
+                                    <div class="flex items-center gap-1">
+                                        <i data-lucide="phone-call" class="w-3 h-3 text-slate-400"></i>
+                                        <span>{{ $d->contact_1 }}</span>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">-</span>
+                                @endif
+                            </td>
+
+                            <!-- Contact 2 -->
+                            <td class="py-1.5 px-3 font-mono-num text-slate-600 dark:text-slate-300">
+                                @if (!empty($d->contact_2))
+                                    <div class="flex items-center gap-1">
+                                        <i data-lucide="phone-call" class="w-3 h-3 text-slate-400"></i>
+                                        <span>{{ $d->contact_2 }}</span>
                                     </div>
                                 @else
                                     <span class="text-slate-400">-</span>
@@ -279,7 +305,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="py-8 text-center text-slate-400">
+                            <td colspan="12" class="py-8 text-center text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
                                         <i data-lucide="building" class="w-5 h-5"></i>

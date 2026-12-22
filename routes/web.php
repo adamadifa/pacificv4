@@ -2955,6 +2955,8 @@ Route::get('/test-wa', function () {
 
 Route::middleware(['auth'])->prefix('wa-komplain')->group(function () {
     Route::get('/', [\App\Http\Controllers\WaKomplainController::class, 'index'])->name('wa-komplain.index')->can('wakomplain.index');
+    Route::post('/', [\App\Http\Controllers\WaKomplainController::class, 'store'])->name('wa-komplain.store')->can('wakomplain.update');
+    Route::get('/search-pelanggan', [\App\Http\Controllers\WaKomplainController::class, 'searchPelanggan'])->name('wa-komplain.search-pelanggan')->can('wakomplain.update');
     Route::get('/{id}', [\App\Http\Controllers\WaKomplainController::class, 'show'])->name('wa-komplain.show')->can('wakomplain.show');
     Route::post('/{id}/status', [\App\Http\Controllers\WaKomplainController::class, 'updateStatus'])->name('wa-komplain.status')->can('wakomplain.update');
     Route::post('/{id}/assign', [\App\Http\Controllers\WaKomplainController::class, 'assignTo'])->name('wa-komplain.assign')->can('wakomplain.update');
