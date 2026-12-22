@@ -163,29 +163,25 @@
                 <p class="text-[11px] text-slate-400 mt-1">Silakan pilih <span class="font-semibold text-slate-600 dark:text-slate-300">Cabang</span> pada filter di atas lalu klik <span class="font-semibold text-[#284c9a] dark:text-blue-400">Tampilkan</span> untuk melihat omset netto 6 bulan terakhir dan anomali transaksi.</p>
             </div>
         @else
+            <div class="px-3.5 py-2 bg-[#284c9a] text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-200"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider">Rekap Omset Netto 6 Bulan Terakhir ({{ $periodeLabel }})</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-bold font-mono-num">
+                    Total {{ method_exists($pelanggan, 'total') ? $pelanggan->total() : $pelanggan->count() }} Pelanggan
+                </span>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs whitespace-nowrap border-collapse">
                     <thead>
-                        <tr class="bg-[#284c9a] text-white">
-                            <th colspan="19" class="px-3.5 py-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-200"></i>
-                                        <span class="text-xs font-bold uppercase tracking-wider">Rekap Omset Netto 6 Bulan Terakhir ({{ $periodeLabel }})</span>
-                                    </div>
-                                    <span class="px-2 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-bold font-mono-num">
-                                        Total {{ method_exists($pelanggan, 'total') ? $pelanggan->total() : $pelanggan->count() }} Pelanggan
-                                    </span>
-                                </div>
-                            </th>
-                        </tr>
                         <tr class="bg-[#1e3a78] text-[11px] font-bold uppercase tracking-wider text-white/90">
-                            <th class="py-2 px-3 text-center">No</th>
-                            <th class="py-2 px-3">Kode</th>
-                            <th class="py-2 px-3 min-w-[200px]">Nama Pelanggan</th>
-                            <th class="py-2 px-3">Cabang</th>
-                            <th class="py-2 px-3">Salesman</th>
-                            <th class="py-2 px-3 text-right">Limit Saat Ini</th>
+                            <th class="py-2 px-3 text-center sticky z-30 bg-[#1e3a78]" style="width:48px; min-width:48px; max-width:48px; left:0px;">No</th>
+                            <th class="py-2 px-3 sticky z-30 bg-[#1e3a78]" style="width:100px; min-width:100px; max-width:100px; left:48px;">Kode</th>
+                            <th class="py-2 px-3 sticky z-30 bg-[#1e3a78]" style="width:210px; min-width:210px; max-width:210px; left:148px;">Nama Pelanggan</th>
+                            <th class="py-2 px-3 sticky z-30 bg-[#1e3a78]" style="width:115px; min-width:115px; max-width:115px; left:358px;">Cabang</th>
+                            <th class="py-2 px-3 sticky z-30 bg-[#1e3a78]" style="width:140px; min-width:140px; max-width:140px; left:473px;">Salesman</th>
+                            <th class="py-2 px-3 text-right sticky z-30 bg-[#1e3a78] border-r border-blue-900/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.2)]" style="width:115px; min-width:115px; max-width:115px; left:613px;">Limit Saat Ini</th>
                             @foreach ($months as $m)
                                 <th class="py-2 px-3 text-right">{{ $m['label'] }}</th>
                             @endforeach
@@ -205,19 +201,23 @@
                                 $batasAnomali = $rataRata * 0.2;
                                 $jmlAnomali = (int) $d->jumlah_anomali;
                             @endphp
-                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                <td class="py-1.5 px-3 text-center font-mono-num text-slate-400">
+                            <tr class="group bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                                <td class="py-1.5 px-3 text-center font-mono-num text-slate-400 sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60" style="width:48px; min-width:48px; max-width:48px; left:0px;">
                                     {{ $loop->iteration + $pelanggan->firstItem() - 1 }}
                                 </td>
-                                <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400">
+                                <td class="py-1.5 px-3 font-mono-num font-bold text-[#284c9a] dark:text-blue-400 sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60" style="width:100px; min-width:100px; max-width:100px; left:48px;">
                                     {{ $d->kode_pelanggan }}
                                 </td>
-                                <td class="py-1.5 px-3 font-semibold text-slate-800 dark:text-slate-100">
+                                <td class="py-1.5 px-3 font-semibold text-slate-800 dark:text-slate-100 truncate sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60" style="width:210px; min-width:210px; max-width:210px; left:148px;" title="{{ textUpperCase($d->nama_pelanggan) }}">
                                     {{ textUpperCase($d->nama_pelanggan) }}
                                 </td>
-                                <td class="py-1.5 px-3">{{ $d->nama_cabang }}</td>
-                                <td class="py-1.5 px-3">{{ $d->nama_salesman }}</td>
-                                <td class="py-1.5 px-3 text-right font-mono-num font-bold text-slate-900 dark:text-white">
+                                <td class="py-1.5 px-3 truncate sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60" style="width:115px; min-width:115px; max-width:115px; left:358px;" title="{{ $d->nama_cabang }}">
+                                    {{ $d->nama_cabang }}
+                                </td>
+                                <td class="py-1.5 px-3 truncate sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60" style="width:140px; min-width:140px; max-width:140px; left:473px;" title="{{ $d->nama_salesman }}">
+                                    {{ $d->nama_salesman }}
+                                </td>
+                                <td class="py-1.5 px-3 text-right font-mono-num font-bold text-slate-900 dark:text-white sticky z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 border-r border-slate-200 dark:border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]" style="width:115px; min-width:115px; max-width:115px; left:613px;">
                                     {{ formatAngka($d->limit_pelanggan) }}
                                 </td>
                                 @foreach ($months as $m)
