@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 
+use App\Jobs\SendNotifAgenKomplainJob;
 use App\Models\Cabang;
 use App\Models\Pelanggan;
 use App\Models\User;
+use App\Models\WaKomplainKategori;
 use App\Models\WaKomplainPelanggan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class WaKomplainController extends Controller
 {
@@ -36,6 +39,9 @@ class WaKomplainController extends Controller
 
         $komplains = $query->orderBy('created_at', 'desc')->paginate(15);
         $cabangs = Cabang::orderBy('nama_cabang', 'asc')->get();
+        $kategoris = Schema::hasTable('wa_komplain_kategoris')
+            ? WaKomplainKategori::where('is_active', true)->orderBy('nama_kategori', 'asc')->get()
+            : collect();
 
         $stats = [
             'total' => WaKomplainPelanggan::count(),
@@ -44,7 +50,7 @@ class WaKomplainController extends Controller
             'selesai' => WaKomplainPelanggan::where('status', 'selesai')->count(),
         ];
 
-        return view('wa_komplain.index', compact('komplains', 'cabangs', 'stats'));
+        return view('wa_komplain.index', compact('komplains', 'cabangs', 'kategoris', 'stats'));
     }
 
     public function show($id)
@@ -78,13 +84,30 @@ class WaKomplainController extends Controller
             'user_id' => 'required|exists:users,id'
         ]);
 
-        $komplain = WaKomplainPelanggan::findOrFail($id);
+        $komplain = WaKomplainPelanggan::with('cabang')->findOrFail($id);
+        $agent = User::findOrFail($request->user_id);
+
         $komplain->update([
-            'ditangani_oleh' => $request->user_id,
+            'ditangani_oleh' => $agent->id,
             'status' => 'diproses' // Automatically move to in-progress when assigned
         ]);
 
-        return redirect()->back()->with('success', 'Komplain berhasil ditugaskan.');
+        if (!empty($agent->no_hp)) {
+            SendNotifAgenKomplainJob::dispatch(
+                $agent->name,
+                $agent->no_hp,
+                $komplain->no_komplain,
+                $komplain->nama_pelanggan,
+                $komplain->cabang->nama_cabang ?? ($komplain->kode_cabang ?: '-'),
+                $komplain->kategori_ai ?: 'Umum',
+                $komplain->isi_komplain,
+                route('wa-komplain.show', $komplain->id)
+            );
+
+            return redirect()->back()->with('success', 'Komplain berhasil ditugaskan & notifikasi WA dikirim ke agen.');
+        }
+
+        return redirect()->back()->with('success', 'Komplain berhasil ditugaskan (No. HP agen belum diisi, notifikasi WA tidak dikirim).');
     }
 
     public function searchPelanggan(Request $request)
@@ -136,6 +159,7 @@ class WaKomplainController extends Controller
             'status' => 'nullable|in:baru,diproses,selesai,ditolak',
             'isi_komplain' => 'required|string',
             'catatan_cs' => 'nullable|string',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ]);
 
         DB::beginTransaction();
@@ -163,6 +187,9 @@ class WaKomplainController extends Controller
             }
 
             $status = $request->status ?: 'baru';
+            $fotoPath = $request->hasFile('foto')
+                ? $request->file('foto')->store('komplain', 'public')
+                : null;
 
             WaKomplainPelanggan::create([
                 'no_komplain' => $prefix . $nextNum,
@@ -175,6 +202,7 @@ class WaKomplainController extends Controller
                 'isi_komplain' => $request->isi_komplain,
                 'status' => $status,
                 'catatan_cs' => $request->catatan_cs,
+                'foto' => $fotoPath,
                 'ditangani_oleh' => $status !== 'baru' ? auth()->id() : null,
             ]);
 
@@ -184,5 +212,72 @@ class WaKomplainController extends Controller
             DB::rollBack();
             return redirect()->back()->withInput()->with(messageError('Gagal menyimpan komplain: ' . $e->getMessage()));
         }
+    }
+
+    public function kategoriList()
+    {
+        $items = WaKomplainKategori::orderBy('nama_kategori', 'asc')->get();
+        return response()->json(['success' => true, 'data' => $items]);
+    }
+
+    public function kategoriStore(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_kategori' => 'required|string|max:100|unique:wa_komplain_kategoris,nama_kategori',
+            'keterangan' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ], [
+            'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'nama_kategori.unique' => 'Nama kategori sudah terdaftar.',
+        ]);
+
+        $kategori = WaKomplainKategori::create([
+            'nama_kategori' => trim($validated['nama_kategori']),
+            'keterangan' => $validated['keterangan'] ?? null,
+            'is_active' => $request->has('is_active') ? (bool) $request->is_active : true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kategori komplain berhasil ditambahkan.',
+            'data' => $kategori,
+        ]);
+    }
+
+    public function kategoriUpdate(Request $request, $id)
+    {
+        $kategori = WaKomplainKategori::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_kategori' => 'required|string|max:100|unique:wa_komplain_kategoris,nama_kategori,' . $kategori->id,
+            'keterangan' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ], [
+            'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'nama_kategori.unique' => 'Nama kategori sudah terdaftar.',
+        ]);
+
+        $kategori->update([
+            'nama_kategori' => trim($validated['nama_kategori']),
+            'keterangan' => $validated['keterangan'] ?? null,
+            'is_active' => $request->has('is_active') ? (bool) $request->is_active : $kategori->is_active,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kategori komplain berhasil diperbarui.',
+            'data' => $kategori,
+        ]);
+    }
+
+    public function kategoriDestroy($id)
+    {
+        $kategori = WaKomplainKategori::findOrFail($id);
+        $kategori->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kategori komplain berhasil dihapus.',
+        ]);
     }
 }

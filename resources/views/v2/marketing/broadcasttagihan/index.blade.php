@@ -17,8 +17,8 @@
     <!-- PAGE TITLE BAR -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
-            <h3 class="text-base font-black text-slate-900 dark:text-white leading-tight">Broadcast Tagihan Piutang</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">Kirim pengingat tagihan piutang jatuh tempo kepada pelanggan via pesan WhatsApp secara terpadu.</p>
+            <h3 class="text-base font-black text-slate-900 dark:text-white leading-tight">Broadcast Tagihan Piutang ke Cabang</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Ceklis daftar piutang jatuh tempo lalu kirimkan pengingat dari Pusat ke nomor Contact 1 Cabang via WhatsApp.</p>
         </div>
     </div>
 
@@ -212,26 +212,41 @@
 
         <!-- TABEL DATA TAGIHAN V2 (KOMPAK ~36PX, 2-BARIS THEAD, PACIFIC NAVY) -->
         <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
+            <div class="px-3.5 py-2 bg-[#284c9a] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-200"></i>
+                    <span class="font-bold text-xs uppercase tracking-wider text-white">Daftar Tagihan Piutang</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/15 text-white uppercase tracking-wider font-mono-num">
+                        {{ $data->count() }} Faktur
+                    </span>
+                    @if ($selectedCabang)
+                        @if (!empty($selectedCabang->contact_1))
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/25 text-emerald-100 border border-emerald-400/30 font-mono-num">
+                                <i data-lucide="phone-call" class="w-3 h-3"></i>
+                                <span>Contact 1 {{ $selectedCabang->nama_cabang }}: {{ $selectedCabang->contact_1 }}</span>
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/30 text-rose-100 border border-rose-400/40">
+                                <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                                <span>Contact 1 {{ $selectedCabang->nama_cabang }} belum diisi</span>
+                            </span>
+                        @endif
+                    @endif
+                </div>
+                <button type="button" id="btnSendBulkCabang" disabled
+                    class="inline-flex items-center justify-center gap-1.5 h-[28px] px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:bg-white/15 disabled:text-white/50 disabled:cursor-not-allowed text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Kirim ke Cabang (<span id="selectedCount">0</span>)</span>
+                </button>
+            </div>
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
                     <thead>
-                        <!-- Row 1: Header Strip Pacific Navy (Colspan 9) -->
-                        <tr class="bg-[#284c9a] text-white">
-                            <th colspan="9" class="px-3.5 py-2 bg-[#284c9a] text-white border-0">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-200"></i>
-                                        <span class="font-bold text-xs uppercase tracking-wider text-white">Daftar Tagihan Piutang Pelanggan</span>
-                                    </div>
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-white/90 uppercase tracking-wider font-mono-num">
-                                        TOTAL: {{ $data->count() }} FAKTUR
-                                    </span>
-                                </div>
-                            </th>
-                        </tr>
-
                         <!-- Row 2: Header Kolom Deep Navy -->
                         <tr class="bg-[#1e3a78] text-white border-t border-white/10">
+                            <th class="py-2 px-3 text-center w-10">
+                                <input type="checkbox" id="checkAllFaktur" class="w-3.5 h-3.5 rounded border-white/40 accent-emerald-500 cursor-pointer" title="Pilih Semua">
+                            </th>
                             <th class="py-2 px-3 text-center text-[11px] font-bold uppercase tracking-wider text-white/90 w-12">NO</th>
                             <th class="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-white/90">NO. FAKTUR & TGL</th>
                             <th class="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-white/90">KODE & PELANGGAN</th>
@@ -250,6 +265,13 @@
                                 $is_past_due = $d->jatuh_tempo < $today;
                             @endphp
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                                <!-- Checkbox -->
+                                <td class="py-1.5 px-3 text-center">
+                                    <input type="checkbox" class="check-faktur w-3.5 h-3.5 rounded border-slate-300 accent-[#284c9a] cursor-pointer"
+                                        value="{{ $d->no_faktur }}"
+                                        data-pelanggan="{{ $d->nama_pelanggan }}"
+                                        data-nominal="{{ (float) $d->sisa_piutang }}">
+                                </td>
                                 <!-- No -->
                                 <td class="py-1.5 px-3 text-center font-mono-num text-slate-500">{{ $loop->iteration }}</td>
 
@@ -313,29 +335,21 @@
 
                                 <!-- Aksi Kirim WA -->
                                 <td class="py-1.5 px-3 text-center">
-                                    @if (empty($d->no_hp_pelanggan))
-                                        <button type="button" disabled title="Nomor HP Pelanggan Kosong"
-                                            class="h-[28px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-[11px] font-bold inline-flex items-center gap-1 cursor-not-allowed opacity-60">
-                                            <i data-lucide="phone-off" class="w-3 h-3"></i>
-                                            <span>No HP</span>
-                                        </button>
-                                    @else
-                                        <button type="button" 
-                                            class="btn-send-wa h-[28px] px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer"
-                                            data-faktur="{{ $d->no_faktur }}"
-                                            data-pelanggan="{{ $d->nama_pelanggan }}"
-                                            data-phone="{{ $d->no_hp_pelanggan }}"
-                                            data-nominal="Rp {{ number_format($d->sisa_piutang, 0, ',', '.') }}"
-                                            title="Kirim Tagihan via WhatsApp">
-                                            <i data-lucide="send" class="w-3 h-3"></i>
-                                            <span>Kirim WA</span>
-                                        </button>
-                                    @endif
+                                    <button type="button"
+                                        class="btn-send-wa h-[28px] px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer"
+                                        data-faktur="{{ $d->no_faktur }}"
+                                        data-pelanggan="{{ $d->nama_pelanggan }}"
+                                        data-cabang="{{ $d->nama_cabang }}"
+                                        data-nominal="Rp {{ number_format($d->sisa_piutang, 0, ',', '.') }}"
+                                        title="Kirim Notifikasi ke Contact 1 Cabang">
+                                        <i data-lucide="send" class="w-3 h-3"></i>
+                                        <span>Kirim Cabang</span>
+                                    </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="py-12 text-center text-slate-400">
+                                <td colspan="10" class="py-12 text-center text-slate-400">
                                     <div class="flex flex-col items-center justify-center">
                                         <i data-lucide="database" class="w-10 h-10 text-slate-300 dark:text-slate-600 mb-2 stroke-1"></i>
                                         <h4 class="text-xs font-bold text-slate-600 dark:text-slate-300">Tidak Ada Tagihan Piutang</h4>
@@ -408,100 +422,141 @@
             getsalesmanbyCabang();
         });
 
-        // Handler Kirim Pesan WhatsApp
+        // ================= CHECKLIST & KIRIM NOTIFIKASI KE CABANG =================
+        function updateSelectedUI() {
+            const $checked = $('.check-faktur:checked');
+            const cnt = $checked.length;
+            $('#selectedCount').text(cnt);
+            $('#btnSendBulkCabang').prop('disabled', cnt === 0);
+
+            const totalCheckbox = $('.check-faktur').length;
+            $('#checkAllFaktur').prop('checked', totalCheckbox > 0 && cnt === totalCheckbox);
+        }
+
+        $(document).on('change', '#checkAllFaktur', function() {
+            $('.check-faktur').prop('checked', $(this).is(':checked'));
+            updateSelectedUI();
+        });
+
+        $(document).on('change', '.check-faktur', function() {
+            updateSelectedUI();
+        });
+
+        function sendNotifToCabang(noFakturs, confirmHtml, $triggerBtn, origHtml) {
+            Swal.fire({
+                title: 'Kirim Pengingat ke Cabang?',
+                html: `Notifikasi daftar piutang jatuh tempo akan dikirim dari Pusat ke <b>Contact 1 Cabang</b> via WhatsApp. ${confirmHtml}`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Kirim Sekarang!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                $triggerBtn.prop('disabled', true).addClass('opacity-75 cursor-not-allowed pointer-events-none').html(`
+                    <svg class="animate-spin h-3.5 w-3.5 text-white shrink-0 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Mengirim...</span>
+                `);
+
+                $.ajax({
+                    type: 'POST',
+                    url: "{{ route('broadcasttagihan.send') }}",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        no_fakturs: noFakturs
+                    },
+                    success: function(res) {
+                        $triggerBtn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none').html(origHtml);
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                        if (res.success) {
+                            Swal.fire({
+                                title: 'Terkirim ke Antrian!',
+                                text: res.message,
+                                icon: 'success',
+                                confirmButtonColor: '#284c9a'
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal Mengirim',
+                                text: res.message,
+                                icon: 'error',
+                                confirmButtonColor: '#ef4444'
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        $triggerBtn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none').html(origHtml);
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                        var errMsg = 'Terjadi kesalahan sistem saat memproses broadcast.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errMsg = xhr.responseJSON.message;
+                        }
+                        Swal.fire({
+                            title: 'Gagal Mengirim',
+                            text: errMsg,
+                            icon: 'error',
+                            confirmButtonColor: '#ef4444'
+                        });
+                    }
+                });
+            });
+        }
+
+        const cabangTujuanNama = @json($selectedCabang->nama_cabang ?? '-');
+        const cabangTujuanContact = @json($selectedCabang->contact_1 ?? '');
+
+        $('#btnSendBulkCabang').on('click', function() {
+            const $checked = $('.check-faktur:checked');
+            if (!$checked.length) return;
+
+            const noFakturs = [];
+            let totalNominal = 0;
+            $checked.each(function() {
+                noFakturs.push($(this).val());
+                totalNominal += parseFloat($(this).data('nominal') || 0);
+            });
+
+            const totalFmt = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(totalNominal));
+            const confirmHtml = `
+                <div class="text-left text-xs space-y-2 mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="flex justify-between"><span class="text-slate-500">Cabang Tujuan:</span> <span class="font-bold text-[#284c9a]">${cabangTujuanNama}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Contact 1 Cabang:</span> <span class="font-bold text-emerald-600">${cabangTujuanContact || '(Belum diisi)'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Jumlah Faktur:</span> <span class="font-bold text-slate-800">${noFakturs.length} Faktur</span></div>
+                    <div class="flex justify-between border-t border-slate-200 pt-1.5"><span class="text-slate-500">Total Sisa Piutang:</span> <span class="font-black text-rose-600">${totalFmt}</span></div>
+                </div>
+            `;
+
+            const $btn = $(this);
+            sendNotifToCabang(noFakturs, confirmHtml, $btn, $btn.html());
+        });
+
+        // Handler Kirim 1 Faktur ke Cabang
         $(document).on('click', '.btn-send-wa', function(e) {
             e.preventDefault();
             var $btn = $(this);
             var noFaktur = $btn.data('faktur');
             var namaPelanggan = $btn.data('pelanggan');
-            var noHp = $btn.data('phone');
+            var namaCabang = $btn.data('cabang') || cabangTujuanNama;
             var nominal = $btn.data('nominal');
 
             const confirmHtml = `
                 <div class="text-left text-xs space-y-2 mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
-                    <div class="flex justify-between"><span class="text-slate-500">No. Faktur:</span> <span class="font-bold text-[#284c9a]">${noFaktur}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Cabang Tujuan:</span> <span class="font-bold text-[#284c9a]">${namaCabang}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Contact 1 Cabang:</span> <span class="font-bold text-emerald-600">${cabangTujuanContact || '(Sesuai Data Cabang)'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">No. Faktur:</span> <span class="font-bold text-slate-800">${noFaktur}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Pelanggan:</span> <span class="font-bold text-slate-800">${namaPelanggan}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">No. WhatsApp:</span> <span class="font-bold text-emerald-600">${noHp}</span></div>
                     <div class="flex justify-between border-t border-slate-200 pt-1.5"><span class="text-slate-500">Sisa Tagihan:</span> <span class="font-black text-rose-600">${nominal}</span></div>
                 </div>
             `;
 
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    title: 'Kirim Tagihan via WhatsApp?',
-                    html: `Kirimkan rincian pengingat piutang langsung ke nomor pelanggan? ${confirmHtml}`,
-                    icon: 'question',
-                    showCancelButton: true,
-                    confirmButtonColor: '#059669',
-                    cancelButtonColor: '#64748b',
-                    confirmButtonText: 'Ya, Kirim Sekarang!',
-                    cancelButtonText: 'Batal'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        $btn.prop('disabled', true).addClass('opacity-75 cursor-not-allowed pointer-events-none').html(`
-                            <svg class="animate-spin h-3.5 w-3.5 text-white shrink-0 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <span>Mengirim...</span>
-                        `);
-
-                        $.ajax({
-                            type: 'POST',
-                            url: "{{ route('broadcasttagihan.send') }}",
-                            data: {
-                                _token: "{{ csrf_token() }}",
-                                no_faktur: noFaktur
-                            },
-                            success: function(res) {
-                                $btn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none').html(`
-                                    <i data-lucide="send" class="w-3 h-3"></i>
-                                    <span>Kirim WA</span>
-                                `);
-                                if (typeof lucide !== 'undefined') {
-                                    lucide.createIcons();
-                                }
-
-                                if (res.success) {
-                                    Swal.fire({
-                                        title: 'Terkirim ke Antrian!',
-                                        text: res.message,
-                                        icon: 'success',
-                                        confirmButtonColor: '#284c9a'
-                                    });
-                                } else {
-                                    Swal.fire({
-                                        title: 'Gagal Mengirim',
-                                        text: res.message,
-                                        icon: 'error',
-                                        confirmButtonColor: '#ef4444'
-                                    });
-                                }
-                            },
-                            error: function(xhr) {
-                                $btn.prop('disabled', false).removeClass('opacity-75 cursor-not-allowed pointer-events-none').html(`
-                                    <i data-lucide="send" class="w-3 h-3"></i>
-                                    <span>Kirim WA</span>
-                                `);
-                                if (typeof lucide !== 'undefined') {
-                                    lucide.createIcons();
-                                }
-
-                                var errMsg = 'Terjadi kesalahan sistem saat memproses broadcast.';
-                                if (xhr.responseJSON && xhr.responseJSON.message) {
-                                    errMsg = xhr.responseJSON.message;
-                                }
-                                Swal.fire({
-                                    title: 'Gagal Mengirim',
-                                    text: errMsg,
-                                    icon: 'error',
-                                    confirmButtonColor: '#ef4444'
-                                });
-                            }
-                        });
-                    }
-                });
-            }
+            sendNotifToCabang([noFaktur], confirmHtml, $btn, $btn.html());
         });
     });
 </script>

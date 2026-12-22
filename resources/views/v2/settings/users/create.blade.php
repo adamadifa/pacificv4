@@ -49,6 +49,19 @@
             </div>
 
             <div>
+                <label for="no_hp_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    No. HP / WhatsApp
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                        <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <input type="text" name="no_hp" id="no_hp_create" placeholder="Contoh: 081234567890"
+                        class="w-full h-[36px] pl-8 pr-3 text-xs font-semibold font-mono-num rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition">
+                </div>
+            </div>
+
+            <div class="sm:col-span-2">
                 <label for="password_create" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                     Password <span class="text-rose-500">*</span>
                 </label>

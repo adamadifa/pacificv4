@@ -22,6 +22,7 @@ class WaKomplainPelanggan extends Model
         'chat_history',
         'ditangani_oleh',
         'catatan_cs',
+        'foto',
         'tanggal_komplain'
     ];
 
@@ -41,6 +42,9 @@ class WaKomplainPelanggan extends Model
             $foto = $this->attributes['foto'];
             if (str_starts_with($foto, 'http://') || str_starts_with($foto, 'https://')) {
                 return $foto;
+            }
+            if (str_starts_with($foto, 'komplain/')) {
+                return asset('storage/' . $foto);
             }
             return asset('storage/komplain/' . $foto);
         }

@@ -1327,6 +1327,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/ajuanlimit/{no_pengajuan}/adjuststore', 'adjuststore')->name('ajuanlimit.adjuststore')->can('ajuanlimit.adjust');
         //AJAX REQUEST
         Route::post('/ajuanlimit/gettopupterakhir', 'gettopupTerakhir')->name('ajuanlimit.gettopupterakhir');
+        Route::post('/ajuanlimit/getrekomendasilimit', 'getRekomendasiLimit')->name('ajuanlimit.getrekomendasilimit');
     });
 
     Route::controller(ResetlimitkreditController::class)->group(function () {
@@ -2957,6 +2958,10 @@ Route::middleware(['auth'])->prefix('wa-komplain')->group(function () {
     Route::get('/', [\App\Http\Controllers\WaKomplainController::class, 'index'])->name('wa-komplain.index')->can('wakomplain.index');
     Route::post('/', [\App\Http\Controllers\WaKomplainController::class, 'store'])->name('wa-komplain.store')->can('wakomplain.update');
     Route::get('/search-pelanggan', [\App\Http\Controllers\WaKomplainController::class, 'searchPelanggan'])->name('wa-komplain.search-pelanggan')->can('wakomplain.update');
+    Route::get('/kategori', [\App\Http\Controllers\WaKomplainController::class, 'kategoriList'])->name('wa-komplain.kategori.list')->can('wakomplain.index');
+    Route::post('/kategori', [\App\Http\Controllers\WaKomplainController::class, 'kategoriStore'])->name('wa-komplain.kategori.store')->can('wakomplain.update');
+    Route::put('/kategori/{id}', [\App\Http\Controllers\WaKomplainController::class, 'kategoriUpdate'])->name('wa-komplain.kategori.update')->can('wakomplain.update');
+    Route::delete('/kategori/{id}', [\App\Http\Controllers\WaKomplainController::class, 'kategoriDestroy'])->name('wa-komplain.kategori.destroy')->can('wakomplain.update');
     Route::get('/{id}', [\App\Http\Controllers\WaKomplainController::class, 'show'])->name('wa-komplain.show')->can('wakomplain.show');
     Route::post('/{id}/status', [\App\Http\Controllers\WaKomplainController::class, 'updateStatus'])->name('wa-komplain.status')->can('wakomplain.update');
     Route::post('/{id}/assign', [\App\Http\Controllers\WaKomplainController::class, 'assignTo'])->name('wa-komplain.assign')->can('wakomplain.update');

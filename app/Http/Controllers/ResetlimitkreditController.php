@@ -363,4 +363,219 @@ class ResetlimitkreditController extends Controller
             'start_year' => config('global.start_year', 2020),
         ]);
     }
+
+    /**
+     * Hitung rekomendasi limit kredit 1 pelanggan berdasarkan 6 bulan terakhir sebelum tanggal acuan.
+     * Digunakan oleh form pengajuan limit kredit (/ajuanlimit/create).
+     */
+    public static function hitungRekomendasiByPelanggan(string $kodePelanggan, ?string $tanggal = null): array
+    {
+        $refDate = $tanggal ? Carbon::parse($tanggal)->startOfDay() : Carbon::today();
+        $targetDate = Carbon::createFromDate((int) $refDate->format('Y'), (int) $refDate->format('n'), 1)->startOfDay();
+        $startDateObj = $targetDate->copy()->subMonths(6)->startOfMonth();
+        $endDateObj = $targetDate->copy()->subMonth()->endOfMonth();
+
+        $startDate = $startDateObj->format('Y-m-d');
+        $endDate = $endDateObj->format('Y-m-d');
+
+        $namaBulanShort = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $namaBulanFull = config('global.nama_bulan', [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ]);
+
+        $pelanggan = Pelanggan::where('kode_pelanggan', $kodePelanggan)->first();
+        $limitSaatIni = $pelanggan ? (float) $pelanggan->limit_pelanggan : 0;
+
+        // Ambil omset netto & flag transaksi per bulan selama 6 bulan terakhir
+        $subDetail = DB::table('marketing_penjualan_detail as mpd')
+            ->join('marketing_penjualan as mp2', 'mpd.no_faktur', '=', 'mp2.no_faktur')
+            ->where('mp2.kode_pelanggan', $kodePelanggan)
+            ->whereBetween('mp2.tanggal', [$startDate, $endDate])
+            ->where('mp2.status_batal', 0)
+            ->where('mp2.status_sampel', 0)
+            ->select('mpd.no_faktur', DB::raw('SUM(mpd.subtotal) as bruto'))
+            ->groupBy('mpd.no_faktur');
+
+        $monthlyRows = DB::table('marketing_penjualan as mp')
+            ->leftJoinSub($subDetail, 'dp', function ($join) {
+                $join->on('mp.no_faktur', '=', 'dp.no_faktur');
+            })
+            ->where('mp.kode_pelanggan', $kodePelanggan)
+            ->whereBetween('mp.tanggal', [$startDate, $endDate])
+            ->where('mp.status_batal', 0)
+            ->where('mp.status_sampel', 0)
+            ->select(
+                DB::raw('YEAR(mp.tanggal) as y'),
+                DB::raw('MONTH(mp.tanggal) as m'),
+                DB::raw('SUM(COALESCE(dp.bruto, 0) - mp.potongan - mp.penyesuaian + mp.ppn) as netto'),
+                DB::raw('COUNT(*) as tx_count')
+            )
+            ->groupBy(DB::raw('YEAR(mp.tanggal)'), DB::raw('MONTH(mp.tanggal)'))
+            ->get()
+            ->keyBy(fn($r) => $r->y . '-' . $r->m);
+
+        $months = [];
+        $totalOmset = 0;
+        $bulanBertransaksi = 0;
+        for ($i = 0; $i < 6; $i++) {
+            $dt = $startDateObj->copy()->addMonths($i);
+            $m = (int) $dt->format('n');
+            $y = (int) $dt->format('Y');
+            $row = $monthlyRows->get($y . '-' . $m);
+            $omset = $row ? (float) $row->netto : 0;
+            $hasTx = $row && (int) $row->tx_count > 0;
+            if ($hasTx) {
+                $bulanBertransaksi++;
+            }
+            $totalOmset += $omset;
+            $months[] = [
+                'label' => ($namaBulanShort[$m] ?? $dt->format('M')) . ' ' . $y,
+                'omset' => $omset,
+                'has_tx' => $hasTx,
+            ];
+        }
+
+        $rataRata = $bulanBertransaksi > 0 ? ($totalOmset / $bulanBertransaksi) : 0;
+        $batasAnomali = $rataRata * 0.2;
+
+        $jumlahAnomali = 0;
+        $sumNonAnomali = 0;
+        $cntNonAnomali = 0;
+        foreach ($months as &$mItem) {
+            $isAnomali = $mItem['omset'] <= $batasAnomali;
+            $mItem['is_anomali'] = $isAnomali;
+            if ($isAnomali) {
+                $jumlahAnomali++;
+            } elseif ($mItem['has_tx']) {
+                $sumNonAnomali += $mItem['omset'];
+                $cntNonAnomali++;
+            }
+        }
+        unset($mItem);
+
+        $rataRataNonAnomali = $cntNonAnomali > 0 ? ($sumNonAnomali / $cntNonAnomali) : 0;
+
+        // Hitung faktur belum lunas & kategori usia piutang
+        $subBruto = DB::table('marketing_penjualan_detail as mpd')
+            ->join('marketing_penjualan as mp', 'mpd.no_faktur', '=', 'mp.no_faktur')
+            ->where('mp.kode_pelanggan', $kodePelanggan)
+            ->where('mp.status_batal', 0)
+            ->select('mpd.no_faktur', DB::raw('SUM(mpd.subtotal) as total_bruto'))
+            ->groupBy('mpd.no_faktur');
+
+        $subRetur = DB::table('marketing_retur_detail as mrd')
+            ->join('marketing_retur as mr', 'mrd.no_retur', '=', 'mr.no_retur')
+            ->join('marketing_penjualan as mp', 'mr.no_faktur', '=', 'mp.no_faktur')
+            ->where('mp.kode_pelanggan', $kodePelanggan)
+            ->where('mp.status_batal', 0)
+            ->where('mr.jenis_retur', 'PF')
+            ->select('mr.no_faktur', DB::raw('SUM(mrd.subtotal) as total_retur'))
+            ->groupBy('mr.no_faktur');
+
+        $subBayar = DB::table('marketing_penjualan_historibayar as mph')
+            ->join('marketing_penjualan as mp', 'mph.no_faktur', '=', 'mp.no_faktur')
+            ->where('mp.kode_pelanggan', $kodePelanggan)
+            ->where('mp.status_batal', 0)
+            ->select('mph.no_faktur', DB::raw('SUM(mph.jumlah) as total_pembayaran'))
+            ->groupBy('mph.no_faktur');
+
+        $unpaid = DB::table('marketing_penjualan as mp')
+            ->leftJoinSub($subBruto, 'bruto', 'mp.no_faktur', '=', 'bruto.no_faktur')
+            ->leftJoinSub($subRetur, 'retur', 'mp.no_faktur', '=', 'retur.no_faktur')
+            ->leftJoinSub($subBayar, 'pembayaran', 'mp.no_faktur', '=', 'pembayaran.no_faktur')
+            ->where('mp.kode_pelanggan', $kodePelanggan)
+            ->where('mp.status_batal', 0)
+            ->whereRaw('(COALESCE(bruto.total_bruto, 0) - COALESCE(retur.total_retur, 0) - COALESCE(mp.potongan, 0) - COALESCE(mp.potongan_istimewa, 0) - COALESCE(mp.penyesuaian, 0) + COALESCE(mp.ppn, 0) - COALESCE(pembayaran.total_pembayaran, 0)) > 0')
+            ->select(DB::raw('COUNT(*) as jml'), DB::raw('MIN(mp.tanggal) as oldest_unpaid_date'))
+            ->first();
+
+        $jmlBelumLunas = $unpaid ? (int) $unpaid->jml : 0;
+        $usiaHari = null;
+        $usiaInfo = 'Belum ada transaksi';
+
+        if ($jmlBelumLunas > 0 && !empty($unpaid->oldest_unpaid_date)) {
+            $diff = Carbon::parse($unpaid->oldest_unpaid_date)->startOfDay()->diffInDays($refDate, false);
+            $usiaHari = max(0, (int) $diff);
+            $usiaInfo = 'Belum Lunas (Faktur terlama: ' . date('d-m-Y', strtotime($unpaid->oldest_unpaid_date)) . ')';
+        } else {
+            $lastFaktur = DB::table('marketing_penjualan')
+                ->where('kode_pelanggan', $kodePelanggan)
+                ->where('status_batal', 0)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('created_at')
+                ->select('no_faktur', 'tanggal', 'tanggal_pelunasan')
+                ->first();
+
+            if ($lastFaktur) {
+                $lastPay = DB::table('marketing_penjualan_historibayar')
+                    ->where('no_faktur', $lastFaktur->no_faktur)
+                    ->max('tanggal');
+                $tglLunas = $lastPay ?: ($lastFaktur->tanggal_pelunasan ?: $lastFaktur->tanggal);
+                $diff = Carbon::parse($lastFaktur->tanggal)->startOfDay()->diffInDays(Carbon::parse($tglLunas)->startOfDay(), false);
+                $usiaHari = max(0, (int) $diff);
+                $usiaInfo = 'Lunas (Faktur ' . $lastFaktur->no_faktur . ': ' . date('d-m-Y', strtotime($lastFaktur->tanggal)) . ' s/d ' . date('d-m-Y', strtotime($tglLunas)) . ')';
+            }
+        }
+
+        if ($usiaHari === null) {
+            $kategoriPiutang = '-';
+            $kategoriLevel = null;
+        } elseif ($usiaHari <= 17) {
+            $kategoriPiutang = '<= 17 Hari';
+            $kategoriLevel = 'low';
+        } elseif ($usiaHari <= 35) {
+            $kategoriPiutang = '18 - 35 Hari';
+            $kategoriLevel = 'medium';
+        } else {
+            $kategoriPiutang = '> 35 Hari';
+            $kategoriLevel = 'high';
+        }
+
+        $persenKenaikan = 0;
+        $limitBaru = 0;
+        if ($kategoriLevel !== 'high' && $kategoriLevel !== null && $rataRataNonAnomali > 0) {
+            $isLow = $kategoriLevel === 'low';
+            $juta = $rataRataNonAnomali / 1000000;
+            if ($juta <= 10) {
+                $persenKenaikan = $isLow ? 50 : 35;
+            } elseif ($juta <= 25) {
+                $persenKenaikan = $isLow ? 40 : 25;
+            } elseif ($juta <= 50) {
+                $persenKenaikan = $isLow ? 30 : 20;
+            } elseif ($juta <= 75) {
+                $persenKenaikan = $isLow ? 25 : 15;
+            } elseif ($juta <= 100) {
+                $persenKenaikan = $isLow ? 20 : 10;
+            } elseif ($juta <= 200) {
+                $persenKenaikan = $isLow ? 15 : 10;
+            } else {
+                $persenKenaikan = 10;
+            }
+            $limitBaru = (int) round($rataRataNonAnomali + ($rataRataNonAnomali * $persenKenaikan / 100));
+        }
+
+        $periodeLabel = ($namaBulanFull[$startDateObj->month] ?? $startDateObj->format('F')) . ' ' . $startDateObj->year
+            . ' s/d '
+            . ($namaBulanFull[$endDateObj->month] ?? $endDateObj->format('F')) . ' ' . $endDateObj->year;
+
+        return [
+            'periode_label' => $periodeLabel,
+            'months' => $months,
+            'limit_saat_ini' => (int) round($limitSaatIni),
+            'rata_rata' => (int) round($rataRata),
+            'jumlah_anomali' => $jumlahAnomali,
+            'rata_rata_non_anomali' => (int) round($rataRataNonAnomali),
+            'jml_faktur_belum_lunas' => $jmlBelumLunas,
+            'usia_piutang_hari' => $usiaHari,
+            'usia_piutang_info' => $usiaInfo,
+            'kategori_piutang' => $kategoriPiutang,
+            'kategori_level' => $kategoriLevel,
+            'persen_kenaikan' => $persenKenaikan,
+            'limit_baru' => $limitBaru,
+        ];
+    }
 }

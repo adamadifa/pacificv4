@@ -228,6 +228,75 @@
                     </div>
                 </div>
 
+                <!-- CARD REKOMENDASI SISTEM (6 BULAN TERAKHIR) -->
+                <div id="cardRekomendasiSistem" class="hidden rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-gradient-to-br from-blue-50/60 via-white to-slate-50/50 dark:from-blue-950/25 dark:via-slate-900 dark:to-slate-900 p-3 sm:p-3.5 space-y-2.5 shadow-2xs">
+                    <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200/80 dark:border-slate-800">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#284c9a] dark:text-blue-400"></i>
+                            <h4 class="text-xs font-bold text-slate-700 dark:text-slate-200">Rekomendasi Sistem</h4>
+                        </div>
+                        <span id="rekPeriodeLabel" class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                    </div>
+
+                    <div id="rekLoading" class="hidden py-3 text-center text-[11px] text-slate-400">
+                        Menghitung analisis 6 bulan terakhir...
+                    </div>
+
+                    <div id="rekContent" class="space-y-2.5">
+                        <!-- 6 Bulan Omset Netto (Susun Vertikal) -->
+                        <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+                            <div class="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                <span>Bulan Transaksi</span>
+                                <span>Omset Netto</span>
+                            </div>
+                            <div id="rekMonthsGrid" class="divide-y divide-slate-100 dark:divide-slate-800/80"></div>
+                        </div>
+
+                        <!-- Ringkasan Metrik (Susun Vertikal) -->
+                        <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Limit Saat Ini</span>
+                                <span id="rekLimitSaatIni" class="font-mono-num font-bold text-slate-800 dark:text-slate-100">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Rata-Rata Bulan Bertransaksi</span>
+                                <span id="rekRataRata" class="font-mono-num font-bold text-slate-800 dark:text-slate-100">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Anomali (&le; 20% Rata-Rata)</span>
+                                <span id="rekAnomali" class="font-mono-num font-bold text-slate-700 dark:text-slate-200">0 bln</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Rata-Rata Non-Anomali</span>
+                                <span id="rekAvgNonAnomali" class="font-mono-num font-bold text-emerald-700 dark:text-emerald-400">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Faktur Belum Lunas</span>
+                                <span id="rekBelumLunas" class="font-mono-num font-bold text-slate-700 dark:text-slate-200">0 faktur</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5">
+                                <span class="text-slate-500 dark:text-slate-400">Kategori Piutang</span>
+                                <span id="rekKategoriPiutang" class="font-bold text-slate-700 dark:text-slate-200">-</span>
+                            </div>
+                        </div>
+
+                        <!-- Hasil Limit Baru Rekomendasi -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#284c9a] text-white px-3 py-2.5">
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-blue-200 font-bold">
+                                    Limit Baru Rekomendasi Sistem (<span id="rekPersenKenaikan">+0%</span>)
+                                </span>
+                                <span id="rekLimitBaru" class="text-base font-black font-mono-num text-white">Rp 0</span>
+                            </div>
+                            <button type="button" id="btnGunakanRekomendasi"
+                                class="inline-flex items-center justify-center gap-1 h-[30px] px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition cursor-pointer shrink-0">
+                                <i data-lucide="check" class="w-3 h-3"></i>
+                                <span>Gunakan Nilai Ini</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- PREVIEW FOTO TOKO & OWNER -->
                 <div class="pt-1 field-group" id="dok_container">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
@@ -722,6 +791,7 @@
                             $('#modalPelanggan').addClass('hidden');
                             getlistFakturkredit(response.data.kode_pelanggan);
                             loadSkor();
+                            loadRekomendasiSistem();
 
                             // Bersihkan error state pada semua field yang sudah terisi otomatis
                             $form.find('input, select, textarea').each(function() {
@@ -734,6 +804,98 @@
                 }
             });
         }
+
+        let lastRekLimitBaru = 0;
+
+        function fmtAngkaId(val) {
+            return new Intl.NumberFormat('id-ID').format(Math.round(Number(val || 0)));
+        }
+
+        function loadRekomendasiSistem() {
+            const kodePelanggan = $form.find("#kode_pelanggan").val();
+            const tanggal = $form.find("#tanggal").val();
+            if (!kodePelanggan) {
+                $("#cardRekomendasiSistem").addClass("hidden");
+                return;
+            }
+
+            $("#cardRekomendasiSistem").removeClass("hidden");
+            $("#rekLoading").removeClass("hidden");
+            $("#rekContent").addClass("hidden");
+
+            $.ajax({
+                type: "POST",
+                url: "{{ route('ajuanlimit.getrekomendasilimit') }}",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    kode_pelanggan: kodePelanggan,
+                    tanggal: tanggal
+                },
+                success: function(res) {
+                    const d = res.data || {};
+                    lastRekLimitBaru = parseInt(d.limit_baru || 0, 10);
+
+                    $("#rekPeriodeLabel").text(d.periode_label || '');
+                    $("#rekLimitSaatIni").text('Rp ' + fmtAngkaId(d.limit_saat_ini));
+                    $("#rekRataRata").text('Rp ' + fmtAngkaId(d.rata_rata));
+                    $("#rekAvgNonAnomali").text('Rp ' + fmtAngkaId(d.rata_rata_non_anomali));
+                    $("#rekAnomali").text((d.jumlah_anomali ?? 0) + ' bln');
+                    $("#rekBelumLunas").text((d.jml_faktur_belum_lunas ?? 0) + ' faktur');
+
+                    let katHtml = d.kategori_piutang || '-';
+                    if (d.kategori_level === 'low') {
+                        katHtml = `<span class="text-emerald-600 dark:text-emerald-400" title="${d.usia_piutang_info || ''}">${d.kategori_piutang} (${d.usia_piutang_hari} hr)</span>`;
+                    } else if (d.kategori_level === 'medium') {
+                        katHtml = `<span class="text-amber-600 dark:text-amber-400" title="${d.usia_piutang_info || ''}">${d.kategori_piutang} (${d.usia_piutang_hari} hr)</span>`;
+                    } else if (d.kategori_level === 'high') {
+                        katHtml = `<span class="text-rose-600 dark:text-rose-400" title="${d.usia_piutang_info || ''}">${d.kategori_piutang} (${d.usia_piutang_hari} hr)</span>`;
+                    }
+                    $("#rekKategoriPiutang").html(katHtml);
+
+                    const persen = parseInt(d.persen_kenaikan || 0, 10);
+                    $("#rekPersenKenaikan").text(persen > 0 ? `+${persen}%` : '0%');
+                    $("#rekLimitBaru").text('Rp ' + fmtAngkaId(lastRekLimitBaru));
+                    $("#btnGunakanRekomendasi").toggleClass("hidden", lastRekLimitBaru <= 0);
+
+                    let mHtml = '';
+                    (d.months || []).forEach(m => {
+                        const rowCls = m.is_anomali
+                            ? 'bg-rose-50/70 dark:bg-rose-950/25 text-rose-700 dark:text-rose-300'
+                            : 'text-slate-700 dark:text-slate-200';
+                        const badge = m.is_anomali
+                            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300">Anomali</span>`
+                            : '';
+                        mHtml += `
+                            <div class="flex items-center justify-between px-3 py-1.5 text-xs ${rowCls}">
+                                <span class="font-semibold">${m.label}${badge}</span>
+                                <span class="font-mono-num font-bold">Rp ${fmtAngkaId(m.omset)}</span>
+                            </div>
+                        `;
+                    });
+                    $("#rekMonthsGrid").html(mHtml);
+
+                    $("#rekLoading").addClass("hidden");
+                    $("#rekContent").removeClass("hidden");
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                },
+                error: function() {
+                    $("#rekLoading").addClass("hidden");
+                    $("#rekContent").removeClass("hidden");
+                }
+            });
+        }
+
+        $form.find("#tanggal").on("change", function() {
+            if ($form.find("#kode_pelanggan").val()) {
+                loadRekomendasiSistem();
+            }
+        });
+
+        $("#btnGunakanRekomendasi").on("click", function() {
+            if (lastRekLimitBaru > 0) {
+                $form.find("#jumlah").val(convertToRupiah(lastRekLimitBaru)).trigger("change");
+            }
+        });
 
         // Table Pelanggan Row Click
         $(document).off('click', '.pilihpelanggan').on('click', '.pilihpelanggan', function(e) {

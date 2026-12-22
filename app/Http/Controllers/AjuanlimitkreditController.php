@@ -662,4 +662,22 @@ class AjuanlimitkreditController extends Controller
             'data'    => $data
         ]);
     }
+
+    public function getRekomendasiLimit(Request $request)
+    {
+        $request->validate([
+            'kode_pelanggan' => 'required|string',
+            'tanggal' => 'nullable|date',
+        ]);
+
+        $rekomendasi = ResetlimitkreditController::hitungRekomendasiByPelanggan(
+            $request->kode_pelanggan,
+            $request->tanggal
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => $rekomendasi,
+        ]);
+    }
 }

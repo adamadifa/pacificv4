@@ -293,10 +293,10 @@
                     <div>
                         <label for="user_id_assign" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Pilih Agen</label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-10">
+                            <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                                 <i data-lucide="user" class="w-3.5 h-3.5"></i>
                             </div>
-                            <select name="user_id" id="user_id_assign" class="w-full h-[36px] pl-8 pr-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#284c9a]/20 focus:border-[#284c9a]">
+                            <select name="user_id" id="user_id_assign" class="select2AgenAssign w-full" data-placeholder="-- Pilih Agen CS --">
                                 <option value="">-- Pilih Agen CS --</option>
                                 @foreach ($csUsers as $user)
                                     <option value="{{ $user->id }}" {{ $komplain->ditangani_oleh == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
@@ -322,6 +322,11 @@
 <script>
     $(function() {
         if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        $('.select2AgenAssign').select2({
+            placeholder: '-- Pilih Agen CS --',
+            allowClear: true
+        });
 
         $('.form-komplain-action').on('submit', function() {
             const $btn = $(this).find('.btn-submit-action');

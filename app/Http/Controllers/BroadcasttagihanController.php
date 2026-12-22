@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Cabang;
 use App\Models\Penjualan;
+use App\Jobs\SendBroadcastCabangJob;
 use App\Jobs\SendBroadcastTagihanJob;
 use App\Models\Saldoawalpiutangpelanggan;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class BroadcasttagihanController extends Controller
 
         $today = date('Y-m-d');
         $data = null;
+        $selectedCabang = null;
 
         // Tentukan apakah form pencarian sudah disubmit dengan filter lengkap
         $is_filtered = $request->filled('bulan') && $request->filled('tahun');
@@ -45,6 +47,7 @@ class BroadcasttagihanController extends Controller
 
             $bulan = str_pad($request->bulan, 2, '0', STR_PAD_LEFT);
             $tahun = $request->tahun;
+            $selectedCabang = !empty($kode_cabang) ? Cabang::where('kode_cabang', $kode_cabang)->first() : null;
 
             $dari = "{$tahun}-{$bulan}-01";
             $sampai = date('Y-m-t', strtotime($dari));
@@ -247,6 +250,7 @@ class BroadcasttagihanController extends Controller
         return view('marketing.broadcasttagihan.index', [
             'data' => $data,
             'cabang' => $cabang,
+            'selectedCabang' => $selectedCabang,
             'roles_show_cabang' => $roles_show_cabang,
             'today' => $today,
             'list_bulan' => $list_bulan,
@@ -257,79 +261,134 @@ class BroadcasttagihanController extends Controller
 
     public function send(Request $request)
     {
-        $request->validate([
-            'no_faktur' => 'required'
-        ]);
+        $noFakturs = $request->input('no_fakturs', []);
+        if (!is_array($noFakturs) || empty($noFakturs)) {
+            if ($request->filled('no_faktur')) {
+                $noFakturs = [$request->no_faktur];
+            }
+        }
+        $noFakturs = array_values(array_unique(array_filter($noFakturs)));
+
+        if (empty($noFakturs)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih minimal 1 faktur / pelanggan yang akan dikirim notifikasinya.'
+            ], 422);
+        }
 
         $subqueryTotalBruto = DB::table('marketing_penjualan_detail')
             ->select('marketing_penjualan_detail.no_faktur', DB::raw('SUM(subtotal) as total_bruto'))
-            ->where('marketing_penjualan_detail.no_faktur', $request->no_faktur)
+            ->whereIn('marketing_penjualan_detail.no_faktur', $noFakturs)
             ->groupBy('no_faktur');
 
         $subqueryTotalRetur = DB::table('marketing_retur_detail')
             ->select('marketing_retur.no_faktur', DB::raw('SUM(subtotal) as total_retur'))
             ->join('marketing_retur', 'marketing_retur_detail.no_retur', '=', 'marketing_retur.no_retur')
-            ->where('marketing_retur.no_faktur', $request->no_faktur)
+            ->whereIn('marketing_retur.no_faktur', $noFakturs)
             ->where('jenis_retur', 'PF')
             ->groupBy('no_faktur');
 
         $subqueryTotalPembayaran = DB::table('marketing_penjualan_historibayar')
             ->select('marketing_penjualan_historibayar.no_faktur', DB::raw('SUM(jumlah) as total_pembayaran'))
-            ->where('marketing_penjualan_historibayar.no_faktur', $request->no_faktur)
+            ->whereIn('marketing_penjualan_historibayar.no_faktur', $noFakturs)
             ->groupBy('no_faktur');
 
-        $invoice = DB::table('marketing_penjualan')
+        $today = date('Y-m-d');
+
+        $subqueryPindahFaktur = DB::table('marketing_penjualan')
+            ->select(
+                'marketing_penjualan.no_faktur',
+                DB::raw('IF(movefaktur.salesbaru IS NULL, marketing_penjualan.kode_salesman, movefaktur.salesbaru) as kode_salesman_baru'),
+                DB::raw('IF(movefaktur.cabangbaru IS NULL, salesman.kode_cabang, movefaktur.cabangbaru) as kode_cabang_baru')
+            )
+            ->join('salesman', 'marketing_penjualan.kode_salesman', '=', 'salesman.kode_salesman')
+            ->leftJoin(DB::raw("(
+                SELECT
+                    no_faktur,
+                    marketing_penjualan_movefaktur.kode_salesman_baru AS salesbaru,
+                    salesman.kode_cabang AS cabangbaru
+                FROM marketing_penjualan_movefaktur
+                INNER JOIN salesman ON marketing_penjualan_movefaktur.kode_salesman_baru = salesman.kode_salesman
+                WHERE id IN (SELECT MAX(id) as id FROM marketing_penjualan_movefaktur WHERE tanggal <= '{$today}' GROUP BY no_faktur)
+                  AND tanggal <= '{$today}'
+            ) movefaktur"), 'marketing_penjualan.no_faktur', '=', 'movefaktur.no_faktur')
+            ->whereIn('marketing_penjualan.no_faktur', $noFakturs);
+
+        $invoices = DB::table('marketing_penjualan')
             ->select(
                 'marketing_penjualan.no_faktur',
                 'marketing_penjualan.tanggal',
                 'marketing_penjualan.jatuh_tempo',
                 'marketing_penjualan.kode_pelanggan',
                 'pelanggan.nama_pelanggan',
-                'pelanggan.no_hp_pelanggan',
+                'salesman.nama_salesman',
+                'cabang.kode_cabang',
+                'cabang.nama_cabang',
+                'cabang.contact_1',
                 'cabang.nama_pt',
                 DB::raw('COALESCE(bruto.total_bruto, 0) - COALESCE(retur.total_retur, 0) - COALESCE(marketing_penjualan.potongan, 0) - COALESCE(marketing_penjualan.potongan_istimewa, 0) - COALESCE(marketing_penjualan.penyesuaian, 0) + COALESCE(marketing_penjualan.ppn, 0) - COALESCE(pembayaran.total_pembayaran, 0) as sisa_piutang')
             )
             ->join('pelanggan', 'marketing_penjualan.kode_pelanggan', '=', 'pelanggan.kode_pelanggan')
-            ->leftJoin('cabang', 'pelanggan.kode_cabang', '=', 'cabang.kode_cabang')
+            ->leftJoinSub($subqueryPindahFaktur, 'pindahfaktur', 'marketing_penjualan.no_faktur', '=', 'pindahfaktur.no_faktur')
+            ->join('salesman', 'pindahfaktur.kode_salesman_baru', '=', 'salesman.kode_salesman')
+            ->leftJoin('cabang', 'pindahfaktur.kode_cabang_baru', '=', 'cabang.kode_cabang')
             ->leftJoinSub($subqueryTotalBruto, 'bruto', 'marketing_penjualan.no_faktur', '=', 'bruto.no_faktur')
             ->leftJoinSub($subqueryTotalRetur, 'retur', 'marketing_penjualan.no_faktur', '=', 'retur.no_faktur')
             ->leftJoinSub($subqueryTotalPembayaran, 'pembayaran', 'marketing_penjualan.no_faktur', '=', 'pembayaran.no_faktur')
-            ->where('marketing_penjualan.no_faktur', $request->no_faktur)
-            ->first();
+            ->whereIn('marketing_penjualan.no_faktur', $noFakturs)
+            ->orderBy('marketing_penjualan.jatuh_tempo', 'asc')
+            ->get();
 
-        if (!$invoice) {
+        if ($invoices->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Faktur tidak ditemukan atau sudah lunas.'
+                'message' => 'Faktur tidak ditemukan.'
             ], 404);
         }
 
-        if (empty($invoice->no_hp_pelanggan)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Nomor HP pelanggan kosong.'
-            ], 400);
+        $grouped = $invoices->groupBy('kode_cabang');
+
+        foreach ($grouped as $kodeCabang => $rows) {
+            $first = $rows->first();
+            if (empty($first->contact_1)) {
+                $namaCbg = $first->nama_cabang ?? $kodeCabang;
+                return response()->json([
+                    'success' => false,
+                    'message' => "Nomor Contact 1 untuk Cabang {$namaCbg} belum diisi di Data Cabang."
+                ], 400);
+            }
         }
 
-        $today = date('Y-m-d');
-        $status_jatuh_tempo = ($invoice->jatuh_tempo < $today) ? 'Lewat Jatuh Tempo' : 'Belum Jatuh Tempo';
-        $nama_pt = !empty($invoice->nama_pt) ? $invoice->nama_pt : 'MAKMUR PERMATA';
+        $totalCabang = 0;
+        foreach ($grouped as $kodeCabang => $rows) {
+            $first = $rows->first();
+            $items = $rows->map(function ($inv) use ($today) {
+                return [
+                    'no_faktur' => $inv->no_faktur,
+                    'tanggal' => $inv->tanggal,
+                    'jatuh_tempo' => $inv->jatuh_tempo,
+                    'kode_pelanggan' => $inv->kode_pelanggan,
+                    'nama_pelanggan' => $inv->nama_pelanggan,
+                    'nama_salesman' => $inv->nama_salesman ?? '-',
+                    'sisa_piutang' => (float) $inv->sisa_piutang,
+                    'status_jatuh_tempo' => ($inv->jatuh_tempo < $today) ? 'Lewat JT' : 'Belum JT',
+                ];
+            })->values()->toArray();
 
-        SendBroadcastTagihanJob::dispatch(
-            $invoice->no_faktur,
-            $invoice->nama_pelanggan,
-            $invoice->kode_pelanggan,
-            $invoice->no_hp_pelanggan,
-            $invoice->tanggal,
-            $invoice->jatuh_tempo,
-            $invoice->sisa_piutang,
-            $status_jatuh_tempo,
-            $nama_pt
-        );
+            $namaPt = !empty($first->nama_pt) ? $first->nama_pt : 'MAKMUR PERMATA';
+            SendBroadcastCabangJob::dispatch(
+                $first->nama_cabang ?? $kodeCabang,
+                $first->contact_1,
+                $items,
+                $namaPt
+            );
+            $totalCabang++;
+        }
 
+        $jmlFaktur = $invoices->count();
         return response()->json([
             'success' => true,
-            'message' => 'Broadcast tagihan berhasil dikirim ke antrian.'
+            'message' => "Notifikasi {$jmlFaktur} faktur piutang berhasil dikirim ke antrian untuk {$totalCabang} cabang (Contact 1)."
         ]);
     }
 }

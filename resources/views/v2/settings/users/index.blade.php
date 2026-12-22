@@ -119,7 +119,7 @@
             <table class="w-full text-xs text-left border-separate border-spacing-0 whitespace-nowrap">
                 <thead>
                     <tr class="bg-[#284c9a] text-white">
-                        <th colspan="9" class="px-3.5 py-2 bg-[#284c9a] text-white border-0">
+                        <th colspan="10" class="px-3.5 py-2 bg-[#284c9a] text-white border-0">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-1.5">
                                     <i data-lucide="users" class="w-3.5 h-3.5 text-blue-200"></i>
@@ -136,6 +136,7 @@
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 min-w-[160px]">NAMA</th>
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 w-36">USERNAME</th>
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 min-w-[180px]">EMAIL</th>
+                        <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 w-36">NO. HP</th>
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 w-40">ROLE</th>
                         <th class="py-2 px-3 font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 w-32">CABANG</th>
                         <th class="py-2 px-3 text-center font-bold uppercase tracking-wider text-white/90 border-b border-blue-900 w-24">DEPT</th>
@@ -157,6 +158,9 @@
                             </td>
                             <td class="py-1.5 px-3 text-slate-600 dark:text-slate-400">
                                 {{ $d->email }}
+                            </td>
+                            <td class="py-1.5 px-3 font-mono-num text-slate-600 dark:text-slate-400">
+                                {{ $d->no_hp ?? '-' }}
                             </td>
                             <td class="py-1.5 px-3">
                                 @foreach ($d->roles as $role)
@@ -233,7 +237,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-8 text-center text-slate-400 dark:text-slate-500">
+                            <td colspan="10" class="py-8 text-center text-slate-400 dark:text-slate-500">
                                 <div class="flex flex-col items-center justify-center gap-1.5">
                                     <i data-lucide="users" class="w-8 h-8 stroke-[1.2] text-slate-300 dark:text-slate-600"></i>
                                     <span class="text-xs font-semibold">Belum ada data User</span>
