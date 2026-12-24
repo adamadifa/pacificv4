@@ -2394,6 +2394,7 @@ class LaporanmarketingController extends Controller
             ->join('produk', 'produk_harga.kode_produk', '=', 'produk.kode_produk')
             ->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai])
             ->where('marketing_penjualan.status_sampel', 0)
+            ->where('marketing_penjualan_detail.status_promosi', 0)
             ->when(!empty($kode_cabang), function ($query) use ($kode_cabang) {
                 return $query->where('salesman.kode_cabang', $kode_cabang);
             })
@@ -2440,6 +2441,7 @@ class LaporanmarketingController extends Controller
         $query->leftjoin('marketing_klasifikasi_outlet', 'pelanggan.kode_klasifikasi', '=', 'marketing_klasifikasi_outlet.kode_klasifikasi');
         $query->whereBetween('marketing_penjualan.tanggal', [$request->dari, $request->sampai]);
         $query->where('marketing_penjualan.status_sampel', 0);
+        $query->where('marketing_penjualan_detail.status_promosi', 0);
         $query->where('status_batal', 0);
         if (!empty($kode_cabang)) {
             $query->where('salesman.kode_cabang', $kode_cabang);
