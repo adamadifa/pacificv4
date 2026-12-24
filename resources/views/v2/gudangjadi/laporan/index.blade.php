@@ -247,7 +247,7 @@ $(function() {
     }
 
     initSelect2($('.select2KodeprodukPersediaan'), 'Pilih Produk');
-    initSelect2($('.select2KodeangkutanLaporan'), 'Pilih Armada Angkutan');
+    initSelect2($('.select2KodeangkutanLaporan'), 'Semua Armada Angkutan');
 
     // TAB SWITCHING LOGIC
     $('.laporan-tab-btn').on('click', function(e) {
@@ -458,13 +458,11 @@ $(function() {
         if (!tahun) onError($form.find("#tahun_realisasioman"), "Silakan pilih tahun");
     });
 
-    // 7. Validasi Form Angkutan (kode_angkutan, dari, sampai)
+    // 7. Validasi Form Angkutan (dari, sampai; kode_angkutan opsional / semua armada)
     handleReportSubmit($("#frmAngkutan"), function($form, onError) {
-        const kode_angkutan = $form.find("#kode_angkutan_laporan").val();
         const dari = $form.find("#dari_angkutan").val();
         const sampai = $form.find("#sampai_angkutan").val();
 
-        if (!kode_angkutan) onError($form.find("#kode_angkutan_laporan"), "Silakan pilih armada angkutan");
         if (!dari) onError($form.find("#dari_angkutan"), "Periode dari tanggal wajib dipilih");
         if (!sampai) onError($form.find("#sampai_angkutan"), "Periode sampai tanggal wajib dipilih");
         if (dari && sampai && new Date(dari) > new Date(sampai)) {

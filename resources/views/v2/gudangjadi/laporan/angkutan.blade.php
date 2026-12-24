@@ -4,14 +4,14 @@
     <!-- Pilih Angkutan -->
     <div class="field-group">
         <label for="kode_angkutan_laporan" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-            Pilih Armada Angkutan <span class="text-rose-500">*</span>
+            Armada Angkutan
         </label>
         <div class="relative">
             <div class="input-prefix-icon absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 z-20">
                 <i data-lucide="truck" class="w-3.5 h-3.5"></i>
             </div>
             <select name="kode_angkutan" id="kode_angkutan_laporan" class="select2KodeangkutanLaporan w-full">
-                <option value="">Pilih Angkutan</option>
+                <option value="">Semua Armada Angkutan</option>
                 @foreach ($angkutan as $d)
                     <option value="{{ $d->kode_angkutan }}">{{ textUpperCase($d->nama_angkutan) }}</option>
                 @endforeach
