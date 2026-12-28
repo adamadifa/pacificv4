@@ -2954,6 +2954,31 @@ Route::get('/test-wa', function () {
     }
 });
 
+Route::middleware('auth')->get('/sso/eletter', function () {
+    $user    = auth()->user();
+    $baseUrl = rtrim(config('services.eletter.url'), '/');
+    $secret  = config('services.eletter.sso_secret');
+
+    if (empty($secret)) {
+        abort(500, 'ELETTER_SSO_SECRET belum diatur.');
+    }
+
+    $payload = [
+        'uid'      => $user->id,
+        'username' => $user->username ?? '',
+        'exp'      => time() + 120,
+    ];
+
+    $encodedPayload = rtrim(
+        strtr(base64_encode(json_encode($payload)), '+/', '-_'),
+        '='
+    );
+
+    $signature = hash_hmac('sha256', $encodedPayload, $secret);
+
+    return redirect()->away("{$baseUrl}/?sso={$encodedPayload}.{$signature}");
+})->name('sso.eletter');
+
 Route::middleware(['auth'])->prefix('wa-komplain')->group(function () {
     Route::get('/', [\App\Http\Controllers\WaKomplainController::class, 'index'])->name('wa-komplain.index')->can('wakomplain.index');
     Route::post('/', [\App\Http\Controllers\WaKomplainController::class, 'store'])->name('wa-komplain.store')->can('wakomplain.update');

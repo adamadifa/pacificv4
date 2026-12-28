@@ -492,7 +492,7 @@
 
          @can('eletter.index')
              <li class="menu-item">
-                 <a href="https://surat.portalmp.com" target="_blank" rel="noopener noreferrer" class="menu-link">
+                 <a href="{{ route('sso.eletter') }}" target="_blank" rel="noopener noreferrer" class="menu-link">
                      <i class="menu-icon tf-icons ti ti-mail"></i>
                      <div>E-letter</div>
                  </a>

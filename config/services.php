@@ -43,4 +43,9 @@ return [
         'mp_base_url' => env('SYNC_API_MP_BASE_URL'),
     ],
 
+    'eletter' => [
+        'url' => env('ELETTER_URL', 'https://surat.portalmp.com'),
+        'sso_secret' => env('ELETTER_SSO_SECRET'),
+    ],
+
 ];
