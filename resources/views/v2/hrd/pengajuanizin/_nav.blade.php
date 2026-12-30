@@ -96,6 +96,15 @@
                     @endif
                 </a>
             @endcan
+
+            @can('pengajuanizin.config.index')
+                @php $active = request()->is(['pengajuanizin/config', 'pengajuanizin/config/*']); @endphp
+                <a href="{{ route('pengajuanizinconfig.index') }}"
+                    class="ml-auto h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border transition {{ $active ? 'bg-[#284c9a] text-white border-[#284c9a] shadow-xs' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                    <span>Config Approval</span>
+                </a>
+            @endcan
         </div>
     </div>
 @endif

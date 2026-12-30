@@ -47,6 +47,7 @@ use App\Http\Controllers\HppController;
 use App\Http\Controllers\InsentifController;
 use App\Http\Controllers\ItemservicekendaraanController;
 use App\Http\Controllers\IzinabsenController;
+use App\Http\Controllers\IzinApprovalConfigController;
 use App\Http\Controllers\IzincutiController;
 use App\Http\Controllers\TrackingMonitorController;
 use App\Http\Controllers\IzindinasController;
@@ -2016,6 +2017,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/lembur/tambahkansemua', 'tambahkansemua')->name('lembur.tambahkansemua');
         Route::post('/lembur/batalkansemua', 'batalkansemua')->name('lembur.batalkansemua');
         Route::post('/lembur/deletekaryawanlembur', 'deletekaryawanlembur')->name('lembur.deletekaryawanlembur');
+    });
+
+    Route::controller(IzinApprovalConfigController::class)->group(function () {
+        Route::get('/pengajuanizin/config', 'index')->name('pengajuanizinconfig.index')->can('pengajuanizin.config.index');
+        Route::get('/pengajuanizin/config/create', 'create')->name('pengajuanizinconfig.create')->can('pengajuanizin.config.create');
+        Route::post('/pengajuanizin/config', 'store')->name('pengajuanizinconfig.store')->can('pengajuanizin.config.create');
+        Route::get('/pengajuanizin/config/{id}/edit', 'edit')->name('pengajuanizinconfig.edit')->can('pengajuanizin.config.edit');
+        Route::put('/pengajuanizin/config/{id}', 'update')->name('pengajuanizinconfig.update')->can('pengajuanizin.config.edit');
+        Route::delete('/pengajuanizin/config/{id}', 'destroy')->name('pengajuanizinconfig.destroy')->can('pengajuanizin.config.delete');
     });
 
     Route::controller(IzinabsenController::class)->group(function () {

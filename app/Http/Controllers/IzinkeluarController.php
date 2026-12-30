@@ -65,6 +65,12 @@ class IzinkeluarController extends Controller
             $k = new Karyawan();
             $karyawan = $k->getKaryawan($request->nik);
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
             Izinkeluar::create([
                 'kode_izin_keluar' => $kode_izin_keluar,
                 'nik' => $request->nik,
@@ -75,8 +81,9 @@ class IzinkeluarController extends Controller
                 'keperluan' => $request->keperluan,
                 'jam_keluar' => $request->tanggal . ' ' . $request->jam_keluar,
                 'keterangan' => $request->keterangan,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
                 'id_user' => $user->id,
             ]);
@@ -287,13 +294,14 @@ class IzinkeluarController extends Controller
 
         DB::beginTransaction();
         try {
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izinkeluar', 'kode_izin_keluar', $kode_izin_keluar, $izinkeluar, $user);
+            if ($dynResult['handled'] && !$dynResult['is_final']) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role'])));
+            }
 
-            if ($role != 'direktur') {
-                if (!in_array($role, $level_hrd)) {
-                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update([
-                        'head' => 1,
-                    ]);
-                } else {
+            if ($dynResult['handled'] || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynResult['handled']) {
                     $forward_to_direktur = isset($request->direktur) ? 1 : 0;
                     Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)
                         ->update([
@@ -301,38 +309,29 @@ class IzinkeluarController extends Controller
                             'status' => 1,
                             'forward_to_direktur' => $forward_to_direktur
                         ]);
-
-                    $cekpresensi = Presensi::where('nik', $izinkeluar->nik)->where('tanggal', $izinkeluar->tanggal)->first();
-                    //dd($cekpresensi);
-                    if ($cekpresensi != null) {
-                        Presensiizinkeluar::create([
-                            'id_presensi' => $cekpresensi->id,
-                            'kode_izin_keluar' => $kode_izin_keluar,
-                        ]);
-                    } else {
-                        DB::rollBack();
-                        return Redirect::back()->with(messageError('Karyawan Belum Melakukan Presesnsi Pada Tanggal Tersebut'));
-                    }
-
-                    if (isset($request->forward_to_direktur)) {
-                        Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)
-                            ->update([
-                                'forward_to_direktur' => 1
-                            ]);
-                    }
                 }
+
+                $cekpresensi = Presensi::where('nik', $izinkeluar->nik)->where('tanggal', $izinkeluar->tanggal)->first();
+                if ($cekpresensi != null) {
+                    Presensiizinkeluar::create([
+                        'id_presensi' => $cekpresensi->id,
+                        'kode_izin_keluar' => $kode_izin_keluar,
+                    ]);
+                } else {
+                    DB::rollBack();
+                    return Redirect::back()->with(messageError('Karyawan Belum Melakukan Presesnsi Pada Tanggal Tersebut'));
+                }
+
+                if (!$dynResult['handled'] && isset($request->forward_to_direktur)) {
+                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['forward_to_direktur' => 1]);
+                }
+            } else if ($role != 'direktur') {
+                Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['head' => 1]);
             } else {
                 if ($izinkeluar->forward_to_direktur == 1) {
-                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)
-                        ->update([
-                            'direktur' => 1
-                        ]);
+                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['direktur' => 1]);
                 } else {
-                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)
-                        ->update([
-                            'head' => 1,
-                            'direktur' => 1
-                        ]);
+                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['head' => 1, 'direktur' => 1]);
                 }
             }
             DB::commit();
@@ -355,29 +354,22 @@ class IzinkeluarController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
+            $dynCancel = $izinkeluar ? \App\Services\IzinApprovalService::cancelLayer('hrd_izinkeluar', 'kode_izin_keluar', $kode_izin_keluar, $izinkeluar, $user) : false;
 
-            if ($role != 'direktur') {
-
-
-                if (in_array($role, $level_hrd)) {
-
+            if ($dynCancel || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynCancel) {
                     Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)
                         ->update([
                             'status' => 0,
                             'hrd' => 0,
                             'forward_to_direktur' => 0
-
                         ]);
-                        Presensiizinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->delete();
-                } else {
-                    Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update([
-                        'head' => 0
-                    ]);
                 }
+                Presensiizinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->delete();
+            } else if ($role != 'direktur') {
+                Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['head' => 0]);
             } else {
-                Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update([
-                    'direktur' => 0
-                ]);
+                Izinkeluar::where('kode_izin_keluar', $kode_izin_keluar)->update(['direktur' => 0]);
             }
 
             DB::commit();

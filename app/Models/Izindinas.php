@@ -102,19 +102,9 @@ class Izindinas extends Model
         }
 
         if ($cekPending) {
-            if (in_array($role, $level_hrd)) {
-                $query->where('hrd_izindinas.head', '1');
-                $query->where('hrd_izindinas.hrd', 0);
-            } else if ($role == 'direktur') {
-                $query->where('forward_to_direktur', '1');
-                $query->where('direktur', 0);
-            } else {
-                $query->where('hrd_izindinas.head', '0');
-            }
+            \App\Services\IzinApprovalService::applyPendingFilter($query, 'hrd_izindinas', $role, $level_hrd);
         } else {
-            if ($role == 'direktur') {
-                $query->where('hrd_izindinas.forward_to_direktur', '1');
-            }
+            \App\Services\IzinApprovalService::applyListVisibility($query, 'hrd_izindinas', $role);
         }
 
         // Request Filters

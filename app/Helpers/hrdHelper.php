@@ -86,6 +86,11 @@ function cekRoleapprove($kode_dept, $kode_cabang, $kategori_jabatan, $kode_jabat
     return $roles_approve;
 }
 
+function cekRoleapproveIzin($kode_dept, $kode_cabang, $kategori_jabatan = "", $kode_jabatan = "")
+{
+    return \App\Services\IzinApprovalService::getApprovalFlow($kode_dept, $kode_cabang, $kategori_jabatan, $kode_jabatan);
+}
+
 
 
 function listApprovepenilaian($kode_dept, $level = "")

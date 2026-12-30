@@ -72,6 +72,12 @@ class IzinabsenController extends Controller
             $karyawan = $k->getKaryawan($request->nik);
 
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
             Izinabsen::create([
                 'kode_izin' => $kode_izin,
                 'nik' => $request->nik,
@@ -82,8 +88,9 @@ class IzinabsenController extends Controller
                 'dari' => $request->dari,
                 'sampai' => $request->sampai,
                 'keterangan' => $request->keterangan,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
                 'id_user' => $user->id,
             ]);
@@ -291,14 +298,14 @@ class IzinabsenController extends Controller
         $izinabsen = $i_absen->getIzinabsen(kode_izin: $kode_izin)->first();
         DB::beginTransaction();
         try {
-            if ($role != 'direktur') {
-                if (!in_array($role, $level_hrd)) {
-                    Izinabsen::where('kode_izin', $kode_izin)->update([
-                        'head' => 1,
-                    ]);
-                } else {
-                    //dd('test');
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izinabsen', 'kode_izin', $kode_izin, $izinabsen, $user);
+            if ($dynResult['handled'] && !$dynResult['is_final']) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role'])));
+            }
 
+            if ($dynResult['handled'] || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynResult['handled']) {
                     $forward_to_direktur = isset($request->direktur) ? 1 : 0;
                     Izinabsen::where('kode_izin', $kode_izin)
                         ->update([
@@ -306,77 +313,58 @@ class IzinabsenController extends Controller
                             'status' => 1,
                             'forward_to_direktur' => $forward_to_direktur
                         ]);
-
-
-
-
-
-                    $dari = $izinabsen->dari;
-                    $sampai = $izinabsen->sampai;
-
-                    while (strtotime($dari) <= strtotime($sampai)) {
-                        //Cek Jadwal Shift
-                        $cekjadwalshift = Detailjadwalshift::join('hrd_jadwalshift', 'hrd_jadwalshift.kode_jadwalshift', 'hrd_jadwalshift_detail.kode_jadwalshift')
-                            ->whereRaw($dari . ' between dari and sampai')
-                            ->where('nik', $izinabsen->nik)
-                            ->first();
-                        if ($cekjadwalshift != null) {
-                            $kode_jadwal = $cekjadwalshift->kode_jadwal;
-                        } else {
-                            $cekjadwalkaryawan = Karyawan::where('nik', $izinabsen->nik)->first();
-                            $kode_jadwal =  $cekjadwalkaryawan->kode_jadwal;
-                        }
-
-                        $nama_hari = getNamahari($dari);
-
-
-
-
-                        $cekjamkerja = Detailjadwalkerja::where('kode_jadwal', $kode_jadwal)->where('hari', $nama_hari)->first();
-
-
-                        if ($cekjamkerja != null) {
-                            $kode_jam_kerja = $cekjamkerja->kode_jam_kerja;
-                        } else {
-                            DB::rollback();
-                            return Redirect::back()->with(messageError('Karyawan Belum Diatur Jam Kerja'));
-                        }
-
-                        //Hapus Jika Sudah Ada Data Presensi
-                        Presensi::where('nik', $izinabsen->nik)->where('tanggal', $dari)->delete();
-                        $presensi = Presensi::create([
-                            'nik' => $izinabsen->nik,
-                            'tanggal' => $dari,
-                            'kode_jadwal' => $kode_jadwal,
-                            'kode_jam_kerja' => $kode_jam_kerja,
-                            'status' => 'i',
-                        ]);
-
-                        Presensizinabsen::create([
-                            'id_presensi' => $presensi->id,
-                            'kode_izin' => $kode_izin,
-                        ]);
-                        $dari = date('Y-m-d', strtotime($dari . ' +1 day'));
-                    }
-                    if (isset($request->forward_to_direktur)) {
-                        Izinabsen::where('kode_izin', $kode_izin)
-                            ->update([
-                                'forward_to_direktur' => 1
-                            ]);
-                    }
                 }
+
+                $dari = $izinabsen->dari;
+                $sampai = $izinabsen->sampai;
+
+                while (strtotime($dari) <= strtotime($sampai)) {
+                    $cekjadwalshift = Detailjadwalshift::join('hrd_jadwalshift', 'hrd_jadwalshift.kode_jadwalshift', 'hrd_jadwalshift_detail.kode_jadwalshift')
+                        ->whereRaw($dari . ' between dari and sampai')
+                        ->where('nik', $izinabsen->nik)
+                        ->first();
+                    if ($cekjadwalshift != null) {
+                        $kode_jadwal = $cekjadwalshift->kode_jadwal;
+                    } else {
+                        $cekjadwalkaryawan = Karyawan::where('nik', $izinabsen->nik)->first();
+                        $kode_jadwal =  $cekjadwalkaryawan->kode_jadwal;
+                    }
+
+                    $nama_hari = getNamahari($dari);
+                    $cekjamkerja = Detailjadwalkerja::where('kode_jadwal', $kode_jadwal)->where('hari', $nama_hari)->first();
+
+                    if ($cekjamkerja != null) {
+                        $kode_jam_kerja = $cekjamkerja->kode_jam_kerja;
+                    } else {
+                        DB::rollback();
+                        return Redirect::back()->with(messageError('Karyawan Belum Diatur Jam Kerja'));
+                    }
+
+                    Presensi::where('nik', $izinabsen->nik)->where('tanggal', $dari)->delete();
+                    $presensi = Presensi::create([
+                        'nik' => $izinabsen->nik,
+                        'tanggal' => $dari,
+                        'kode_jadwal' => $kode_jadwal,
+                        'kode_jam_kerja' => $kode_jam_kerja,
+                        'status' => 'i',
+                    ]);
+
+                    Presensizinabsen::create([
+                        'id_presensi' => $presensi->id,
+                        'kode_izin' => $kode_izin,
+                    ]);
+                    $dari = date('Y-m-d', strtotime($dari . ' +1 day'));
+                }
+                if (!$dynResult['handled'] && isset($request->forward_to_direktur)) {
+                    Izinabsen::where('kode_izin', $kode_izin)->update(['forward_to_direktur' => 1]);
+                }
+            } else if ($role != 'direktur') {
+                Izinabsen::where('kode_izin', $kode_izin)->update(['head' => 1]);
             } else {
                 if ($izinabsen->forward_to_direktur == 1) {
-                    Izinabsen::where('kode_izin', $kode_izin)
-                        ->update([
-                            'direktur' => 1
-                        ]);
+                    Izinabsen::where('kode_izin', $kode_izin)->update(['direktur' => 1]);
                 } else {
-                    Izinabsen::where('kode_izin', $kode_izin)
-                        ->update([
-                            'head' => 1,
-                            'direktur' => 1
-                        ]);
+                    Izinabsen::where('kode_izin', $kode_izin)->update(['head' => 1, 'direktur' => 1]);
                 }
             }
             DB::commit();
@@ -533,39 +521,32 @@ class IzinabsenController extends Controller
         $role = $user->getRoleNames()->first();
         DB::beginTransaction();
         try {
-            if ($role != 'direktur') {
+            $izinabsen = (new Izinabsen())->getIzinabsen(kode_izin: $kode_izin)->first();
+            $dynCancel = $izinabsen ? \App\Services\IzinApprovalService::cancelLayer('hrd_izinabsen', 'kode_izin', $kode_izin, $izinabsen, $user) : false;
 
-
-                if (in_array($role, $level_hrd)) {
-
+            if ($dynCancel || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynCancel) {
                     Izinabsen::where('kode_izin', $kode_izin)
                         ->update([
                             'status' => 0,
                             'hrd' => 0,
                             'forward_to_direktur' => 0
-
                         ]);
-
-                    $presensi_izinabsen = Presensizinabsen::select('id_presensi')->where('kode_izin', $kode_izin);
-                    $presensi = $presensi_izinabsen->get();
-                    $id_presensi = [];
-                    foreach ($presensi as $d) {
-                        $id_presensi[] = $d->id_presensi;
-                    }
-                    $presensi_izinabsen->delete();
-
-                    Presensi::whereIn('id', $id_presensi)->delete();
-                } else {
-                    Izinabsen::where('kode_izin', $kode_izin)->update([
-                        'head' => 0
-                    ]);
                 }
+
+                $presensi_izinabsen = Presensizinabsen::select('id_presensi')->where('kode_izin', $kode_izin);
+                $presensi = $presensi_izinabsen->get();
+                $id_presensi = [];
+                foreach ($presensi as $d) {
+                    $id_presensi[] = $d->id_presensi;
+                }
+                $presensi_izinabsen->delete();
+
+                Presensi::whereIn('id', $id_presensi)->delete();
+            } else if ($role != 'direktur') {
+                Izinabsen::where('kode_izin', $kode_izin)->update(['head' => 0]);
             } else {
-
-
-                Izinabsen::where('kode_izin', $kode_izin)->update([
-                    'direktur' => 0
-                ]);
+                Izinabsen::where('kode_izin', $kode_izin)->update(['direktur' => 0]);
             }
 
 

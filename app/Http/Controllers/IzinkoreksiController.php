@@ -117,6 +117,12 @@ class IzinkoreksiController extends Controller
             }
 
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
 
             Izinkoreksi::create([
                 'kode_izin_koreksi' => $kode_izin_koreksi,
@@ -131,8 +137,9 @@ class IzinkoreksiController extends Controller
                 'kode_jam_kerja' => $request->kode_jam_kerja,
                 'keterangan' => $request->keterangan,
                 'id_alasan' => $request->id_alasan,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
                 'id_user' => $user->id,
             ]);
@@ -288,14 +295,14 @@ class IzinkoreksiController extends Controller
 
         DB::beginTransaction();
         try {
-            if ($role != 'direktur') {
-                if (!in_array($role, $level_hrd)) {
-                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update([
-                        'head' => 1,
-                    ]);
-                } else {
-                    //dd('test');
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izinkoreksi', 'kode_izin_koreksi', $kode_izin_koreksi, $izinkoreksi, $user);
+            if ($dynResult['handled'] && !$dynResult['is_final']) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role'])));
+            }
 
+            if ($dynResult['handled'] || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynResult['handled']) {
                     $forward_to_direktur = isset($request->direktur) ? 1 : 0;
                     Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
                         ->update([
@@ -304,65 +311,51 @@ class IzinkoreksiController extends Controller
                             'status' => 1,
                             'forward_to_direktur' => $forward_to_direktur
                         ]);
-
-
-
-
-
-
-                    $cekpresensi = Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->first();
-                    if ($cekpresensi != null) {
-                        Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->update([
-                            'jam_in' => $izinkoreksi->jam_masuk,
-                            'jam_out' => $izinkoreksi->jam_pulang,
-                            'kode_jadwal' => $izinkoreksi->kode_jadwal,
-                            'kode_jam_kerja' => $izinkoreksi->kode_jam_kerja,
-                            'status' => 'h'
-                        ]);
-
-                        Presensiizinkoreksi::create([
-                            'id_presensi' => $cekpresensi->id,
-                            'kode_izin_koreksi' => $kode_izin_koreksi
-                        ]);
-                    } else {
-                        Presensiizinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->delete();
-                        Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->delete();
-                        //dd($cekpresensi);
-                        $presensi = Presensi::create([
-                            'nik' => $izinkoreksi->nik,
-                            'tanggal' => $izinkoreksi->tanggal,
-                            'jam_in' => $izinkoreksi->jam_masuk,
-                            'jam_out' => $izinkoreksi->jam_pulang,
-                            'kode_jadwal' => $izinkoreksi->kode_jadwal,
-                            'kode_jam_kerja' => $izinkoreksi->kode_jam_kerja,
-                            'status' => 'h'
-                        ]);
-
-                        Presensiizinkoreksi::create([
-                            'id_presensi' => $presensi->id,
-                            'kode_izin_koreksi' => $kode_izin_koreksi
-                        ]);
-                    }
-
-                    if (isset($request->forward_to_direktur)) {
-                        Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
-                            ->update([
-                                'forward_to_direktur' => 1
-                            ]);
-                    }
                 }
+
+                $cekpresensi = Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->first();
+                if ($cekpresensi != null) {
+                    Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->update([
+                        'jam_in' => $izinkoreksi->jam_masuk,
+                        'jam_out' => $izinkoreksi->jam_pulang,
+                        'kode_jadwal' => $izinkoreksi->kode_jadwal,
+                        'kode_jam_kerja' => $izinkoreksi->kode_jam_kerja,
+                        'status' => 'h'
+                    ]);
+
+                    Presensiizinkoreksi::create([
+                        'id_presensi' => $cekpresensi->id,
+                        'kode_izin_koreksi' => $kode_izin_koreksi
+                    ]);
+                } else {
+                    Presensiizinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->delete();
+                    Presensi::where('nik', $izinkoreksi->nik)->where('tanggal', $izinkoreksi->tanggal)->delete();
+                    $presensi = Presensi::create([
+                        'nik' => $izinkoreksi->nik,
+                        'tanggal' => $izinkoreksi->tanggal,
+                        'jam_in' => $izinkoreksi->jam_masuk,
+                        'jam_out' => $izinkoreksi->jam_pulang,
+                        'kode_jadwal' => $izinkoreksi->kode_jadwal,
+                        'kode_jam_kerja' => $izinkoreksi->kode_jam_kerja,
+                        'status' => 'h'
+                    ]);
+
+                    Presensiizinkoreksi::create([
+                        'id_presensi' => $presensi->id,
+                        'kode_izin_koreksi' => $kode_izin_koreksi
+                    ]);
+                }
+
+                if (!$dynResult['handled'] && isset($request->forward_to_direktur)) {
+                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update(['forward_to_direktur' => 1]);
+                }
+            } else if ($role != 'direktur') {
+                Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update(['head' => 1]);
             } else {
                 if ($izinkoreksi->forward_to_direktur == 1) {
-                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
-                        ->update([
-                            'direktur' => 1
-                        ]);
+                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update(['direktur' => 1]);
                 } else {
-                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
-                        ->update([
-                            'head' => 1,
-                            'direktur' => 1
-                        ]);
+                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update(['head' => 1, 'direktur' => 1]);
                 }
             }
         
@@ -387,27 +380,21 @@ class IzinkoreksiController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
+            $dynCancel = $izinkoreksi ? \App\Services\IzinApprovalService::cancelLayer('hrd_izinkoreksi', 'kode_izin_koreksi', $kode_izin_koreksi, $izinkoreksi, $user) : false;
 
-            if ($role != 'direktur') {
-
-
-                if (in_array($role, $level_hrd)) {
-
+            if ($dynCancel || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynCancel) {
                     Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
                         ->update([
                             'status' => 0,
                             'hrd' => 0,
                             'forward_to_direktur' => 0
-
                         ]);
-
-                        Presensiizinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)
-                        ->delete();
-                } else {
-                    Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update([
-                        'head' => 0
-                    ]);
                 }
+
+                Presensiizinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->delete();
+            } else if ($role != 'direktur') {
+                Izinkoreksi::where('kode_izin_koreksi', $kode_izin_koreksi)->update(['head' => 0]);
             } else {
 
 

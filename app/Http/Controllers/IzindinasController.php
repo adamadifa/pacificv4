@@ -63,6 +63,12 @@ class IzindinasController extends Controller
             $k = new Karyawan();
             $karyawan = $k->getKaryawan($request->nik);
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
 
             $dataizindinas = [
                 'kode_izin_dinas' => $kode_izin_dinas,
@@ -75,8 +81,9 @@ class IzindinasController extends Controller
                 'sampai' => $request->sampai,
                 'keterangan' => $request->keterangan,
                 'kode_cabang_tujuan' => $request->kode_cabang_tujuan,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
                 'id_user' => $user->id,
             ];
@@ -177,6 +184,14 @@ class IzindinasController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izindinas', 'kode_izin_dinas', $kode_izin_dinas, $izindinas, $user);
+            if ($dynResult['handled']) {
+                DB::commit();
+                $msg = $dynResult['is_final']
+                    ? 'Data Berhasil Disetujui'
+                    : 'Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role']);
+                return Redirect::back()->with(messageSuccess($msg));
+            }
 
             if ($role != 'direktur') {
                 if (!in_array($role, $level_hrd)) {
@@ -233,6 +248,11 @@ class IzindinasController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
+            $dynCancel = $izindinas ? \App\Services\IzinApprovalService::cancelLayer('hrd_izindinas', 'kode_izin_dinas', $kode_izin_dinas, $izindinas, $user) : false;
+            if ($dynCancel) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Data Berhasil Dibatalkan'));
+            }
 
             if ($role != 'direktur') {
 

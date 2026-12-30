@@ -63,6 +63,12 @@ class IzinpulangController extends Controller
             $k = new Karyawan();
             $karyawan = $k->getKaryawan($request->nik);
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
             Izinpulang::create([
                 'kode_izin_pulang' => $kode_izin_pulang,
                 'nik' => $request->nik,
@@ -73,8 +79,9 @@ class IzinpulangController extends Controller
                 'jam_pulang' => $request->tanggal . ' ' . $request->jam_pulang,
                 'keterangan' => $request->keterangan,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'id_user' => $user->id,
             ]);
             DB::commit();
@@ -217,12 +224,14 @@ class IzinpulangController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
-            if ($role != 'direktur') {
-                if (!in_array($role, $level_hrd)) {
-                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update([
-                        'head' => 1,
-                    ]);
-                } else {
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izinpulang', 'kode_izin_pulang', $kode_izin_pulang, $izinpulang, $user);
+            if ($dynResult['handled'] && !$dynResult['is_final']) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role'])));
+            }
+
+            if ($dynResult['handled'] || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynResult['handled']) {
                     $forward_to_direktur = isset($request->direktur) ? 1 : 0;
                     Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)
                         ->update([
@@ -230,43 +239,33 @@ class IzinpulangController extends Controller
                             'status' => 1,
                             'forward_to_direktur' => $forward_to_direktur
                         ]);
-
-                        $cekpresensi = Presensi::where('nik', $izinpulang->nik)->where('tanggal', $izinpulang->tanggal)->first();
-                        //dd($cekpresensi);
-                        if ($cekpresensi != null) {
-                            Presensiizinpulang::create([
-                                'id_presensi' => $cekpresensi->id,
-                                'kode_izin_pulang' => $kode_izin_pulang,
-                            ]);
-    
-                            Presensi::where('id', $cekpresensi->id)->update([
-                                'jam_out' => $izinpulang->jam_pulang
-                            ]);
-                        } else {
-                            DB::rollBack();
-                            return Redirect::back()->with(messageError('Karyawan Belum Melakukan Presesnsi Pada Tanggal Tersebut'));
-                        }
-    
-
-                    if (isset($request->forward_to_direktur)) {
-                        Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)
-                            ->update([
-                                'forward_to_direktur' => 1
-                            ]);
-                    }
                 }
+
+                $cekpresensi = Presensi::where('nik', $izinpulang->nik)->where('tanggal', $izinpulang->tanggal)->first();
+                if ($cekpresensi != null) {
+                    Presensiizinpulang::create([
+                        'id_presensi' => $cekpresensi->id,
+                        'kode_izin_pulang' => $kode_izin_pulang,
+                    ]);
+
+                    Presensi::where('id', $cekpresensi->id)->update([
+                        'jam_out' => $izinpulang->jam_pulang
+                    ]);
+                } else {
+                    DB::rollBack();
+                    return Redirect::back()->with(messageError('Karyawan Belum Melakukan Presesnsi Pada Tanggal Tersebut'));
+                }
+
+                if (!$dynResult['handled'] && isset($request->forward_to_direktur)) {
+                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['forward_to_direktur' => 1]);
+                }
+            } else if ($role != 'direktur') {
+                Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['head' => 1]);
             } else {
                 if ($izinpulang->forward_to_direktur == 1) {
-                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)
-                        ->update([
-                            'direktur' => 1
-                        ]);
+                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['direktur' => 1]);
                 } else {
-                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)
-                        ->update([
-                            'head' => 1,
-                            'direktur' => 1
-                        ]);
+                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['head' => 1, 'direktur' => 1]);
                 }
             }
             
@@ -290,29 +289,22 @@ class IzinpulangController extends Controller
         $level_hrd = config('presensi.approval.level_hrd');
         DB::beginTransaction();
         try {
+            $dynCancel = $izinpulang ? \App\Services\IzinApprovalService::cancelLayer('hrd_izinpulang', 'kode_izin_pulang', $kode_izin_pulang, $izinpulang, $user) : false;
 
-            if ($role != 'direktur') {
-
-
-                if (in_array($role, $level_hrd)) {
-
+            if ($dynCancel || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynCancel) {
                     Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)
                         ->update([
                             'status' => 0,
                             'hrd' => 0,
                             'forward_to_direktur' => 0
-
                         ]);
-                        Presensiizinpulang::where('kode_izin_pulang', $kode_izin_pulang)->delete();
-                } else {
-                    Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update([
-                        'head' => 0
-                    ]);
                 }
+                Presensiizinpulang::where('kode_izin_pulang', $kode_izin_pulang)->delete();
+            } else if ($role != 'direktur') {
+                Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['head' => 0]);
             } else {
-                Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update([
-                    'direktur' => 0
-                ]);
+                Izinpulang::where('kode_izin_pulang', $kode_izin_pulang)->update(['direktur' => 0]);
             }
 
             DB::commit();

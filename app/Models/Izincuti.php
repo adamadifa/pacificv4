@@ -104,19 +104,9 @@ class Izincuti extends Model
         }
 
         if ($cekPending) {
-            if (in_array($role, $level_hrd)) {
-                $query->where('hrd_izincuti.head', '1');
-                $query->where('hrd_izincuti.hrd', 0);
-            } else if ($role == 'direktur') {
-                $query->where('forward_to_direktur', '1');
-                $query->where('direktur', 0);
-            } else {
-                $query->where('hrd_izincuti.head', '0');
-            }
+            \App\Services\IzinApprovalService::applyPendingFilter($query, 'hrd_izincuti', $role, $level_hrd);
         } else {
-            if ($role == 'direktur') {
-                $query->where('hrd_izincuti.forward_to_direktur', '1');
-            }
+            \App\Services\IzinApprovalService::applyListVisibility($query, 'hrd_izincuti', $role);
         }
 
         // Request Filters

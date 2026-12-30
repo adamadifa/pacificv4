@@ -84,6 +84,12 @@ class IzincutiController extends Controller
             }
 
             $head = $karyawan->kode_dept == 'HRD' && $karyawan->kode_jabatan=='J12' || $karyawan->kode_jabatan=='J02' ? '1' : '0';
+            $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
+                $karyawan->kode_dept,
+                $karyawan->kode_cabang,
+                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kode_jabatan
+            );
             $dataizincuti = [
                 'kode_izin_cuti' => $kode_izin_cuti,
                 'nik' => $request->nik,
@@ -96,8 +102,9 @@ class IzincutiController extends Controller
                 'kode_cuti' => $request->kode_cuti,
                 'kode_cuti_khusus' => $request->kode_cuti == 'C03' ? $request->kode_cuti_khusus : null,
                 'keterangan' => $request->keterangan,
-                'head' => $head,
+                'head' => $posisi_ajuan ? '0' : $head,
                 'status' => 0,
+                'posisi_ajuan' => $posisi_ajuan,
                 'direktur' => 0,
                 'id_user' => $user->id,
             ];
@@ -291,15 +298,14 @@ class IzincutiController extends Controller
 
         DB::beginTransaction();
         try {
+            $dynResult = \App\Services\IzinApprovalService::advanceLayer('hrd_izincuti', 'kode_izin_cuti', $kode_izin_cuti, $izincuti, $user);
+            if ($dynResult['handled'] && !$dynResult['is_final']) {
+                DB::commit();
+                return Redirect::back()->with(messageSuccess('Disetujui. Diteruskan ke layer: ' . strtoupper($dynResult['next_role'])));
+            }
 
-            if ($role != 'direktur') {
-                if (!in_array($role, $level_hrd)) {
-                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update([
-                        'head' => 1,
-                    ]);
-                } else {
-                    //dd('test');
-
+            if ($dynResult['handled'] || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynResult['handled']) {
                     $forward_to_direktur = isset($request->direktur) ? 1 : 0;
                     Izincuti::where('kode_izin_cuti', $kode_izin_cuti)
                         ->update([
@@ -307,77 +313,58 @@ class IzincutiController extends Controller
                             'status' => 1,
                             'forward_to_direktur' => $forward_to_direktur
                         ]);
-
-
-
-
-
-                    $dari = $izincuti->dari;
-                    $sampai = $izincuti->sampai;
-
-                    while (strtotime($dari) <= strtotime($sampai)) {
-                        //Cek Jadwal Shift
-                        $cekjadwalshift = Detailjadwalshift::join('hrd_jadwalshift', 'hrd_jadwalshift.kode_jadwalshift', 'hrd_jadwalshift_detail.kode_jadwalshift')
-                            ->whereRaw($dari . ' between dari and sampai')
-                            ->where('nik', $izincuti->nik)
-                            ->first();
-                        if ($cekjadwalshift != null) {
-                            $kode_jadwal = $cekjadwalshift->kode_jadwal;
-                        } else {
-                            $cekjadwalkaryawan = Karyawan::where('nik', $izincuti->nik)->first();
-                            $kode_jadwal =  $cekjadwalkaryawan->kode_jadwal;
-                        }
-
-                        $nama_hari = getNamahari($dari);
-
-
-
-
-                        $cekjamkerja = Detailjadwalkerja::where('kode_jadwal', $kode_jadwal)->where('hari', $nama_hari)->first();
-
-
-                        if ($cekjamkerja != null) {
-                            $kode_jam_kerja = $cekjamkerja->kode_jam_kerja;
-                        } else {
-                            DB::rollback();
-                            return Redirect::back()->with(messageError('Karyawan Belum Diatur Jam Kerja'));
-                        }
-
-                        //Hapus Jika Sudah Ada Data Presensi
-                        Presensi::where('nik', $izincuti->nik)->where('tanggal', $dari)->delete();
-                        $presensi = Presensi::create([
-                            'nik' => $izincuti->nik,
-                            'tanggal' => $dari,
-                            'kode_jadwal' => $kode_jadwal,
-                            'kode_jam_kerja' => $kode_jam_kerja,
-                            'status' => 'c',
-                        ]);
-
-                        Presensiizincuti::create([
-                            'id_presensi' => $presensi->id,
-                            'kode_izin_cuti' => $kode_izin_cuti,
-                        ]);
-                        $dari = date('Y-m-d', strtotime($dari . ' +1 day'));
-                    }
-                    if (isset($request->forward_to_direktur)) {
-                        Izincuti::where('kode_izin_cuti', $kode_izin_cuti)
-                            ->update([
-                                'forward_to_direktur' => 1
-                            ]);
-                    }
                 }
+
+                $dari = $izincuti->dari;
+                $sampai = $izincuti->sampai;
+
+                while (strtotime($dari) <= strtotime($sampai)) {
+                    $cekjadwalshift = Detailjadwalshift::join('hrd_jadwalshift', 'hrd_jadwalshift.kode_jadwalshift', 'hrd_jadwalshift_detail.kode_jadwalshift')
+                        ->whereRaw($dari . ' between dari and sampai')
+                        ->where('nik', $izincuti->nik)
+                        ->first();
+                    if ($cekjadwalshift != null) {
+                        $kode_jadwal = $cekjadwalshift->kode_jadwal;
+                    } else {
+                        $cekjadwalkaryawan = Karyawan::where('nik', $izincuti->nik)->first();
+                        $kode_jadwal =  $cekjadwalkaryawan->kode_jadwal;
+                    }
+
+                    $nama_hari = getNamahari($dari);
+                    $cekjamkerja = Detailjadwalkerja::where('kode_jadwal', $kode_jadwal)->where('hari', $nama_hari)->first();
+
+                    if ($cekjamkerja != null) {
+                        $kode_jam_kerja = $cekjamkerja->kode_jam_kerja;
+                    } else {
+                        DB::rollback();
+                        return Redirect::back()->with(messageError('Karyawan Belum Diatur Jam Kerja'));
+                    }
+
+                    Presensi::where('nik', $izincuti->nik)->where('tanggal', $dari)->delete();
+                    $presensi = Presensi::create([
+                        'nik' => $izincuti->nik,
+                        'tanggal' => $dari,
+                        'kode_jadwal' => $kode_jadwal,
+                        'kode_jam_kerja' => $kode_jam_kerja,
+                        'status' => 'c',
+                    ]);
+
+                    Presensiizincuti::create([
+                        'id_presensi' => $presensi->id,
+                        'kode_izin_cuti' => $kode_izin_cuti,
+                    ]);
+                    $dari = date('Y-m-d', strtotime($dari . ' +1 day'));
+                }
+                if (!$dynResult['handled'] && isset($request->forward_to_direktur)) {
+                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update(['forward_to_direktur' => 1]);
+                }
+            } else if ($role != 'direktur') {
+                Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update(['head' => 1]);
             } else {
                 if ($izincuti->forward_to_direktur == 1) {
-                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)
-                        ->update([
-                            'direktur' => 1
-                        ]);
+                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update(['direktur' => 1]);
                 } else {
-                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)
-                        ->update([
-                            'head' => 1,
-                            'direktur' => 1
-                        ]);
+                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update(['head' => 1, 'direktur' => 1]);
                 }
             }
             DB::commit();
@@ -401,36 +388,31 @@ class IzincutiController extends Controller
         $role = $user->getRoleNames()->first();
         DB::beginTransaction();
         try {
-            if ($role != 'direktur') {
+            $izincuti = (new Izincuti())->getIzincuti(kode_izin_cuti: $kode_izin_cuti)->first();
+            $dynCancel = $izincuti ? \App\Services\IzinApprovalService::cancelLayer('hrd_izincuti', 'kode_izin_cuti', $kode_izin_cuti, $izincuti, $user) : false;
 
-
-                if (in_array($role, $level_hrd)) {
-
+            if ($dynCancel || ($role != 'direktur' && in_array($role, $level_hrd))) {
+                if (!$dynCancel) {
                     Izincuti::where('kode_izin_cuti', $kode_izin_cuti)
                         ->update([
                             'status' => 0,
                             'hrd' => 0,
                             'forward_to_direktur' => 0
-
                         ]);
-
-                    $presensi_izinabsen = Presensiizincuti::select('id_presensi')->where('kode_izin_cuti', $kode_izin_cuti);
-                    $presensi = $presensi_izinabsen->get();
-                    $id_presensi = [];
-                    foreach ($presensi as $d) {
-                        $id_presensi[] = $d->id_presensi;
-                    }
-                    $presensi_izinabsen->delete();
-
-                    Presensi::whereIn('id', $id_presensi)->delete();
-                } else {
-                    Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update([
-                        'head' => 0
-                    ]);
                 }
+
+                $presensi_izinabsen = Presensiizincuti::select('id_presensi')->where('kode_izin_cuti', $kode_izin_cuti);
+                $presensi = $presensi_izinabsen->get();
+                $id_presensi = [];
+                foreach ($presensi as $d) {
+                    $id_presensi[] = $d->id_presensi;
+                }
+                $presensi_izinabsen->delete();
+
+                Presensi::whereIn('id', $id_presensi)->delete();
+            } else if ($role != 'direktur') {
+                Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update(['head' => 0]);
             } else {
-
-
                 Izincuti::where('kode_izin_cuti', $kode_izin_cuti)->update([
                     'direktur' => 0
                 ]);

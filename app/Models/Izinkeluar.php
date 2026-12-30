@@ -102,19 +102,9 @@ class Izinkeluar extends Model
         }
 
         if ($cekPending) {
-            if (in_array($role, $level_hrd)) {
-                $query->where('hrd_izinkeluar.head', '1');
-                $query->where('hrd_izinkeluar.hrd', 0);
-            } else if ($role == 'direktur') {
-                $query->where('forward_to_direktur', '1');
-                $query->where('direktur', 0);
-            } else {
-                $query->where('hrd_izinkeluar.head', '0');
-            }
+            \App\Services\IzinApprovalService::applyPendingFilter($query, 'hrd_izinkeluar', $role, $level_hrd);
         } else {
-            if ($role == 'direktur') {
-                $query->where('hrd_izinkeluar.forward_to_direktur', '1');
-            }
+            \App\Services\IzinApprovalService::applyListVisibility($query, 'hrd_izinkeluar', $role);
         }
 
         // Request Filters
