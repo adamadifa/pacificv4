@@ -10,7 +10,7 @@
 @endsection
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-4">
+<div class="max-w-5xl mx-auto space-y-4">
     <!-- Header Info -->
     <div class="flex items-center justify-between">
         <div>
@@ -20,7 +20,7 @@
     </div>
 
     <!-- Year Selector Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         <!-- 2025 Card -->
         <a href="{{ route('ajuanprogramikatan.index') }}"
            class="group relative rounded-xl overflow-hidden bg-[#284c9a] text-white shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[230px]">
@@ -61,6 +61,29 @@
                 <span class="text-4xl sm:text-5xl font-black font-mono-num tracking-tight text-white">2026</span>
                 <p class="text-xs sm:text-sm text-white/85 font-medium mt-1.5 mb-5">Program Marketing Tahun 2026</p>
                 <span class="inline-flex items-center gap-1.5 h-[36px] px-5 rounded-lg bg-white text-emerald-700 text-xs font-bold shadow-xs group-hover:bg-emerald-50 transition">
+                    <span>Lihat Program</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
+                </span>
+            </div>
+        </a>
+
+        <!-- 2027 Card -->
+        <a href="{{ route('programikatan2027.index') }}"
+           class="group relative rounded-xl overflow-hidden bg-indigo-700 text-white shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[230px]">
+            <!-- Geometric Ornament -->
+            <svg class="absolute -right-8 -top-8 w-44 h-44 text-white/[0.07] pointer-events-none" viewBox="0 0 200 200" fill="none">
+                <circle cx="100" cy="100" r="85" stroke="currentColor" stroke-width="20" />
+                <circle cx="100" cy="100" r="48" stroke="currentColor" stroke-width="12" />
+            </svg>
+            <i data-lucide="award" class="absolute -left-4 -bottom-4 w-28 h-28 text-white/[0.08] group-hover:text-white/[0.14] transition-colors pointer-events-none"></i>
+
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="w-12 h-12 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center mb-3.5 group-hover:scale-105 transition-transform">
+                    <i data-lucide="award" class="w-6 h-6 text-white"></i>
+                </div>
+                <span class="text-4xl sm:text-5xl font-black font-mono-num tracking-tight text-white">2027</span>
+                <p class="text-xs sm:text-sm text-white/85 font-medium mt-1.5 mb-5">Program Marketing Tahun 2027</p>
+                <span class="inline-flex items-center gap-1.5 h-[36px] px-5 rounded-lg bg-white text-indigo-700 text-xs font-bold shadow-xs group-hover:bg-indigo-50 transition">
                     <span>Lihat Program</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
                 </span>

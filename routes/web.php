@@ -118,6 +118,7 @@ use App\Http\Controllers\PencairanprogramController;
 use App\Http\Controllers\PencairanprogramenambulanController;
 use App\Http\Controllers\PencairanprogramikatanController;
 use App\Http\Controllers\PencairanProgramIkatan2026Controller;
+use App\Http\Controllers\PencairanProgramIkatan2027Controller;
 use App\Http\Controllers\PenilaiankaryawanApprovalConfigController;
 use App\Http\Controllers\PenilaiankaryawanController;
 use App\Http\Controllers\PenjualanController;
@@ -193,6 +194,8 @@ use App\Http\Controllers\VisitpelangganController;
 use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\ProgrammarketingController;
 use App\Http\Controllers\ProgramIkatan2026Controller;
+use App\Http\Controllers\ProgramIkatan2027Controller;
+use App\Http\Controllers\ProgramIkatan2027Kat2Controller;
 use App\Http\Controllers\WorksheetomController;
 use App\Http\Controllers\MesinfingerprintController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -2582,6 +2585,70 @@ Route::middleware('auth')->group(function () {
         Route::get('/programikatan2026/{no_pengajuan}/{kode_pelanggan}/detailtarget', 'detailtarget')->name('programikatan2026.detailtarget');
         Route::get('/programikatan2026/{kode_pelanggan}/{kode_program}/getavgpelanggan', [ProgramIkatan2026Controller::class, 'getAvgpelanggan'])->name('programikatan2026.getavgpelanggan');
         Route::get('/programikatan2026/{kode_pelanggan}/{kode_program}/gethistoripelangganprogram', [ProgramIkatan2026Controller::class, 'gethistoripelangganprogram'])->name('programikatan2026.gethistoripelangganprogram');
+    });
+
+    // Program Ikatan 2027
+    Route::controller(ProgramIkatan2027Controller::class)->group(function () {
+        Route::get('/programikatan2027', 'index')->name('programikatan2027.index');
+        Route::get('/programikatan2027/ketentuan-simulasi', 'ketentuanSimulasi')->name('programikatan2027.ketentuan_simulasi');
+        Route::get('/programikatan2027/skema', 'skema')->name('programikatan2027.skema');
+        Route::post('/programikatan2027/skema', 'skemaUpdate')->name('programikatan2027.skema.update');
+        Route::get('/programikatan2027/create', 'create')->name('programikatan2027.create');
+        Route::post('/programikatan2027/store', 'store')->name('programikatan2027.store');
+        Route::get('/programikatan2027/{no_pengajuan}/setajuanprogramikatan', 'setajuanprogramikatan')->name('programikatan2027.setajuanprogramikatan');
+        Route::delete('/programikatan2027/{no_pengajuan}/delete', 'destroy')->name('programikatan2027.delete');
+        Route::get('/programikatan2027/{no_pengajuan}/approve', 'approve')->name('programikatan2027.approve');
+        Route::post('/programikatan2027/{no_pengajuan}/storeapprove', 'storeapprove')->name('programikatan2027.storeapprove');
+        Route::get('/programikatan2027/{no_pengajuan}/cetak', 'cetak')->name('programikatan2027.cetak');
+        Route::get('/programikatan2027/{no_pengajuan}/getpelangganjson', 'getPelangganJson')->name('programikatan2027.getpelangganjson');
+        Route::get('/programikatan2027/{no_pengajuan}/tambahpelanggan', 'tambahpelanggan')->name('programikatan2027.tambahpelanggan');
+        Route::post('/programikatan2027/{no_pengajuan}/storepelanggan', 'storepelanggan')->name('programikatan2027.storepelanggan');
+        Route::get('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/editpelanggan', 'editpelanggan')->name('programikatan2027.editpelanggan');
+        Route::put('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/updatepelanggan', 'updatepelanggan')->name('programikatan2027.updatepelanggan');
+        Route::get('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/uploadfile', 'uploadfile')->name('programikatan2027.uploadfile');
+        Route::put('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/updatefile', 'updatefile')->name('programikatan2027.updatefile');
+        Route::get('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/cetakkesepakatan', 'cetakkesepakatan')->name('programikatan2027.cetakkesepakatan');
+        Route::delete('/programikatan2027/{no_pengajuan}/{kode_pelanggan}/deletepelanggan', 'deletepelanggan')->name('programikatan2027.deletepelanggan');
+        Route::get('/programikatan2027/{kode_pelanggan}/getbaselinepelanggan', 'getBaselinePelanggan')->name('programikatan2027.getbaselinepelanggan');
+    });
+
+    // Program Ikatan 2027 - Kategori 2 (SC, BR20, BR500, CO2, SP8 - Target Qty Unit)
+    Route::controller(ProgramIkatan2027Kat2Controller::class)->group(function () {
+        Route::get('/programikatan2027-kat2', 'index')->name('programikatan2027kat2.index');
+        Route::get('/programikatan2027-kat2/ketentuan-simulasi', 'ketentuanSimulasi')->name('programikatan2027kat2.ketentuan_simulasi');
+        Route::get('/programikatan2027-kat2/create', 'create')->name('programikatan2027kat2.create');
+        Route::post('/programikatan2027-kat2/store', 'store')->name('programikatan2027kat2.store');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/setajuanprogramikatan', 'setajuanprogramikatan')->name('programikatan2027kat2.setajuanprogramikatan');
+        Route::delete('/programikatan2027-kat2/{no_pengajuan}/delete', 'destroy')->name('programikatan2027kat2.delete');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/approve', 'approve')->name('programikatan2027kat2.approve');
+        Route::post('/programikatan2027-kat2/{no_pengajuan}/storeapprove', 'storeapprove')->name('programikatan2027kat2.storeapprove');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/cetak', 'cetak')->name('programikatan2027kat2.cetak');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/getpelangganjson', 'getPelangganJson')->name('programikatan2027kat2.getpelangganjson');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/tambahpelanggan', 'tambahpelanggan')->name('programikatan2027kat2.tambahpelanggan');
+        Route::post('/programikatan2027-kat2/{no_pengajuan}/storepelanggan', 'storepelanggan')->name('programikatan2027kat2.storepelanggan');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/editpelanggan', 'editpelanggan')->name('programikatan2027kat2.editpelanggan');
+        Route::put('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/updatepelanggan', 'updatepelanggan')->name('programikatan2027kat2.updatepelanggan');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/uploadfile', 'uploadfile')->name('programikatan2027kat2.uploadfile');
+        Route::put('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/updatefile', 'updatefile')->name('programikatan2027kat2.updatefile');
+        Route::get('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/cetakkesepakatan', 'cetakkesepakatan')->name('programikatan2027kat2.cetakkesepakatan');
+        Route::delete('/programikatan2027-kat2/{no_pengajuan}/{kode_pelanggan}/deletepelanggan', 'deletepelanggan')->name('programikatan2027kat2.deletepelanggan');
+        Route::get('/programikatan2027-kat2/{kode_pelanggan}/getbaselinepelanggan', 'getBaselinePelanggan')->name('programikatan2027kat2.getbaselinepelanggan');
+    });
+
+    // Pencairan Program Ikatan 2027
+    Route::controller(PencairanProgramIkatan2027Controller::class)->group(function () {
+        Route::get('/pencairanprogramikatan2027', 'index')->name('pencairanprogramikatan2027.index');
+        Route::get('/pencairanprogramikatan2027/create', 'create')->name('pencairanprogramikatan2027.create');
+        Route::post('/pencairanprogramikatan2027/store', 'store')->name('pencairanprogramikatan2027.store');
+        Route::get('/pencairanprogramikatan2027/{kode_pencairan}/setpencairan', 'setpencairan')->name('pencairanprogramikatan2027.setpencairan');
+        Route::get('/pencairanprogramikatan2027/{kode_pencairan}/tambahpelanggan', 'tambahpelanggan')->name('pencairanprogramikatan2027.tambahpelanggan');
+        Route::post('/pencairanprogramikatan2027/{kode_pencairan}/storepelanggan', 'storepelanggan')->name('pencairanprogramikatan2027.storepelanggan');
+        Route::get('/pencairanprogramikatan2027/{kode_pelanggan}/{kode_pencairan}/detailfaktur', 'detailfaktur')->name('pencairanprogramikatan2027.detailfaktur');
+        Route::delete('/pencairanprogramikatan2027/{kode_pencairan}/{kode_pelanggan}/deletepelanggan', 'deletepelanggan')->name('pencairanprogramikatan2027.deletepelanggan');
+        Route::delete('/pencairanprogramikatan2027/{kode_pencairan}/delete', 'destroy')->name('pencairanprogramikatan2027.delete');
+        Route::get('/pencairanprogramikatan2027/{kode_pencairan}/approve', 'approve')->name('pencairanprogramikatan2027.approve');
+        Route::post('/pencairanprogramikatan2027/{kode_pencairan}/storeapprove', 'storeapprove')->name('pencairanprogramikatan2027.storeapprove');
+        Route::get('/pencairanprogramikatan2027/{kode_pencairan}/cetak', 'cetak')->name('pencairanprogramikatan2027.cetak');
     });
 
     // Pencairan Program Ikatan 2026
