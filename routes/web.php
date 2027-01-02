@@ -2026,6 +2026,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengajuanizin/config/{id}/edit', 'edit')->name('pengajuanizinconfig.edit')->can('pengajuanizin.config.edit');
         Route::put('/pengajuanizin/config/{id}', 'update')->name('pengajuanizinconfig.update')->can('pengajuanizin.config.edit');
         Route::delete('/pengajuanizin/config/{id}', 'destroy')->name('pengajuanizinconfig.destroy')->can('pengajuanizin.config.delete');
+        Route::get('/pengajuanizin/editposisi/{jenis}/{kode}', 'editposisi')->name('pengajuanizin.editposisi');
+        Route::put('/pengajuanizin/updateposisi/{jenis}/{kode}', 'updateposisi')->name('pengajuanizin.updateposisi');
     });
 
     Route::controller(IzinabsenController::class)->group(function () {

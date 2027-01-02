@@ -12,7 +12,7 @@
 @endsection
 
 @section('content')
-<div class="space-y-3.5 w-full max-w-7xl">
+<div class="space-y-3.5 w-full">
 
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
@@ -179,17 +179,7 @@
                                 @endif
                             </td>
                             <td class="py-1.5 px-3 text-center">
-                                @if (empty($d->head))
-                                    <span class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10.5px] font-bold">HEAD</span>
-                                @elseif(!empty($d->head) && empty($d->hrd))
-                                    <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[10.5px] font-bold">HRD</span>
-                                @elseif(!empty($d->head) && !empty($d->hrd) && $d->forward_to_direktur == '0')
-                                    <span class="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold">HRD</span>
-                                @elseif(!empty($d->head) && !empty($d->hrd) && $d->forward_to_direktur == '1' && $d->direktur == '0')
-                                    <span class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10.5px] font-bold">DIREKTUR</span>
-                                @elseif(!empty($d->head) && !empty($d->hrd) && $d->forward_to_direktur == '1' && $d->direktur == '1')
-                                    <span class="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold">DIREKTUR</span>
-                                @endif
+                                @include('v2.hrd.pengajuanizin.config._posisi_cell', ['jenis' => 'izinsakit', 'kode' => $d->kode_izin_sakit])
                             </td>
                             <td class="py-1.5 px-3 text-center">
                                 @if ($level_user == 'direktur')

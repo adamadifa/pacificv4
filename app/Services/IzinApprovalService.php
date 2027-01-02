@@ -9,6 +9,16 @@ use Illuminate\Support\Facades\DB;
 
 class IzinApprovalService
 {
+    public const TYPES = [
+        'izinabsen' => ['table' => 'hrd_izinabsen', 'pk' => 'kode_izin', 'label' => 'Izin Absen'],
+        'izinkeluar' => ['table' => 'hrd_izinkeluar', 'pk' => 'kode_izin_keluar', 'label' => 'Izin Keluar'],
+        'izinpulang' => ['table' => 'hrd_izinpulang', 'pk' => 'kode_izin_pulang', 'label' => 'Izin Pulang'],
+        'izinterlambat' => ['table' => 'hrd_izinterlambat', 'pk' => 'kode_izin_terlambat', 'label' => 'Izin Terlambat'],
+        'izinsakit' => ['table' => 'hrd_izinsakit', 'pk' => 'kode_izin_sakit', 'label' => 'Izin Sakit'],
+        'izincuti' => ['table' => 'hrd_izincuti', 'pk' => 'kode_izin_cuti', 'label' => 'Izin Cuti'],
+        'izindinas' => ['table' => 'hrd_izindinas', 'pk' => 'kode_izin_dinas', 'label' => 'Izin Dinas'],
+        'izinkoreksi' => ['table' => 'hrd_izinkoreksi', 'pk' => 'kode_izin_koreksi', 'label' => 'Izin Koreksi'],
+    ];
     /**
      * Get configured approval role pipeline for an employee's org attributes.
      * Returns null if no dynamic config matches (caller may use legacy fallback).

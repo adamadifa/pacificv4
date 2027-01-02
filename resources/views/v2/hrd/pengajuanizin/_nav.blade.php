@@ -107,4 +107,46 @@
             @endcan
         </div>
     </div>
+
+    @if (auth()->user()->hasRole('super admin'))
+        <div id="modalEditPosisiIzin" class="fixed inset-0 z-50 hidden" style="z-index: 9990;">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+            <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto">
+                <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all duration-150 my-auto">
+                    <div class="flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 rounded-t-xl">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="arrow-right-left" class="w-4 h-4 text-[#284c9a] dark:text-blue-400"></i>
+                            <h5 class="text-sm font-bold text-slate-800 dark:text-slate-100">Pindah Posisi Ajuan</h5>
+                        </div>
+                        <button type="button" onclick="closeModalEditPosisiIzin()"
+                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="modalEditPosisiIzinBody" class="p-4 sm:p-5"></div>
+                </div>
+            </div>
+        </div>
+        <script>
+            function openEditPosisiIzin(jenis, kodeEnc) {
+                const $m = $('#modalEditPosisiIzin');
+                if (!$m.parent().is('body')) {
+                    $m.appendTo('body');
+                }
+                $('#modalEditPosisiIzinBody').html('<div class="py-8 text-center text-xs text-slate-400">Memuat...</div>');
+                $m.removeClass('hidden');
+                $('#modalEditPosisiIzinBody').load(`/pengajuanizin/editposisi/${jenis}/${kodeEnc}`, function(response, status, xhr) {
+                    if (status === 'error') {
+                        $('#modalEditPosisiIzinBody').html(`<div class="py-6 text-center text-xs text-rose-600 font-semibold">Gagal memuat form (${xhr.status}).</div>`);
+                        return;
+                    }
+                    if (window.lucide) lucide.createIcons();
+                });
+            }
+            function closeModalEditPosisiIzin() {
+                $('#modalEditPosisiIzin').addClass('hidden');
+                $('#modalEditPosisiIzinBody').empty();
+            }
+        </script>
+    @endif
 @endif

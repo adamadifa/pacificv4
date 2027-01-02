@@ -66,9 +66,13 @@ class IzindinasController extends Controller
             $posisi_ajuan = \App\Services\IzinApprovalService::getInitialPosisi(
                 $karyawan->kode_dept,
                 $karyawan->kode_cabang,
-                $karyawan->kategori_jabatan ?? '',
+                $karyawan->kategori ?? $karyawan->kategori_jabatan ?? '',
                 $karyawan->kode_jabatan
             );
+            if (empty($posisi_ajuan)) {
+                DB::rollBack();
+                return Redirect::back()->withInput()->with(messageError('Maaf, Konfigurasi Approval Belum di Set. Hubungi HRD.'));
+            }
 
             $dataizindinas = [
                 'kode_izin_dinas' => $kode_izin_dinas,
